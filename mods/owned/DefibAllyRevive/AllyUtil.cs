@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Comfort.Common;
 using EFT;
 using EFT.InventoryLogic;
@@ -45,12 +46,12 @@ internal static class AllyUtil
             return false;
         }
 
-        var localGroup = local.GroupId;
-        var otherGroup = other.GroupId;
-        var sameGroup = !string.IsNullOrEmpty(localGroup)
-            && string.Equals(localGroup, otherGroup, StringComparison.Ordinal);
+        if (IsFikaHumanTeammate(other))
+        {
+            return true;
+        }
 
-        if (sameGroup)
+        if (GroupsMatch(local, other))
         {
             return true;
         }
@@ -73,6 +74,63 @@ internal static class AllyUtil
         return local.Side == other.Side;
     }
 
+    public static bool IsFikaHumanTeammate(Player other)
+    {
+        if (other == null || other.IsYourPlayer || other.IsAI)
+        {
+            return false;
+        }
+
+        var typeName = other.GetType().Name;
+        if (typeName != "ObservedPlayer")
+        {
+            return false;
+        }
+
+        try
+        {
+            var aiProp = other.GetType().GetProperty("IsObservedAI");
+            if (aiProp?.GetValue(other) is true)
+            {
+                return false;
+            }
+        }
+        catch
+        {
+            // Older Fika.
+        }
+
+        return true;
+    }
+
+    public static bool GroupsMatch(Player local, Player other)
+    {
+        foreach (var localGroup in GetGroupIds(local))
+        {
+            if (string.IsNullOrEmpty(localGroup))
+            {
+                continue;
+            }
+
+            foreach (var otherGroup in GetGroupIds(other))
+            {
+                if (string.Equals(localGroup, otherGroup, StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private static IEnumerable<string?> GetGroupIds(Player player)
+    {
+        yield return player.GroupId;
+        yield return player.Profile?.Info?.GroupId;
+        yield return player.Profile?.Info?.TeamId;
+    }
+
     public static Player? FindNearestDownedAlly(Player local, float maxRange)
     {
         if (!Singleton<GameWorld>.Instantiated)
@@ -84,16 +142,16 @@ internal static class AllyUtil
         Player? best = null;
         var bestDist = maxRange;
 
-        foreach (var player in world.AllAlivePlayersList)
+        void Consider(Player? player)
         {
             if (player == null || !AllyDownedTracker.IsDowned(player.ProfileId))
             {
-                continue;
+                return;
             }
 
             if (!IsAlly(local, player))
             {
-                continue;
+                return;
             }
 
             var dist = Vector3.Distance(local.Position, player.Position);
@@ -101,6 +159,19 @@ internal static class AllyUtil
             {
                 bestDist = dist;
                 best = player;
+            }
+        }
+
+        foreach (var player in world.AllAlivePlayersList)
+        {
+            Consider(player);
+        }
+
+        foreach (var iPlayer in world.RegisteredPlayers)
+        {
+            if (iPlayer is Player player)
+            {
+                Consider(player);
             }
         }
 

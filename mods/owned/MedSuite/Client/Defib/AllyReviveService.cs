@@ -35,15 +35,25 @@ internal static class AllyReviveService
         var ally = AllyUtil.FindNearestDownedAlly(local, MedSuitePlugin.Defib.ReviveRange.Value);
         if (ally == null)
         {
-            // Soft Fika path: try ReviveInteractable on aim/nearby observed players.
-            if (TryStartFikaRevive(local))
+            // Fika: teammate is a ragdoll ObservedPlayer, not in this mod's downed tracker.
+            if (TryFindFikaRevive(local, out var fikaPlayer, out var interactable))
             {
-                if (MedSuitePlugin.Defib.ConsumeDefibrillator.Value)
+                if (local.CurrentState is not IdleStateClass)
                 {
-                    ConsumeDefibrillator(local, defib);
+                    NotificationManagerClass.DisplayWarningNotification("Stand still to revive.");
+                    return true;
                 }
 
-                return true;
+                if (interactable != null && InvokeFikaStartRevive(local, interactable))
+                {
+                    if (MedSuitePlugin.Defib.ConsumeDefibrillator.Value)
+                    {
+                        ConsumeDefibrillator(local, defib);
+                    }
+
+                    MedSuitePlugin.DefibDebug($"Started Fika revive on {fikaPlayer?.ProfileId}");
+                    return true;
+                }
             }
 
             NotificationManagerClass.DisplayMessageNotification(
@@ -248,29 +258,24 @@ internal static class AllyReviveService
     }
 
     /// <summary>
-    /// Soft Fika integration: if a nearby player has ReviveInteractable, start its revive.
+    /// Fika downs are ragdolls: Player is disabled and missing from AllAlivePlayersList.
     /// </summary>
-    private static bool TryStartFikaRevive(Player local)
+    private static bool TryFindFikaRevive(Player local, out Player? best, out Component? bestInteractable)
     {
+        best = null;
+        bestInteractable = null;
+
         if (!Singleton<GameWorld>.Instantiated)
         {
             return false;
         }
 
         var range = MedSuitePlugin.Defib.ReviveRange.Value;
-        Player? best = null;
-        Component? bestInteractable = null;
         var bestDist = range;
 
-        foreach (var player in Singleton<GameWorld>.Instance.AllAlivePlayersList)
+        foreach (var iPlayer in Singleton<GameWorld>.Instance.RegisteredPlayers)
         {
-            if (player == null || player.IsYourPlayer || !AllyUtil.IsAlly(local, player))
-            {
-                continue;
-            }
-
-            var dist = Vector3.Distance(local.Position, player.Position);
-            if (dist > bestDist)
+            if (iPlayer is not Player player || player == null || player.IsYourPlayer)
             {
                 continue;
             }
@@ -281,66 +286,94 @@ internal static class AllyReviveService
                 continue;
             }
 
+            // Fika only attaches ReviveInteractable to downed human ObservedPlayers.
+            if (!AllyUtil.IsAlly(local, player) && !AllyUtil.IsFikaHumanTeammate(player))
+            {
+                continue;
+            }
+
+            var dist = Vector3.Distance(local.Position, player.Position);
+            if (dist > bestDist)
+            {
+                continue;
+            }
+
             bestDist = dist;
             best = player;
             bestInteractable = interactable;
         }
 
-        // Also scan disabled / observed objects under RegisteredPlayers.
         if (bestInteractable == null)
         {
-            foreach (var iPlayer in Singleton<GameWorld>.Instance.RegisteredPlayers)
-            {
-                if (iPlayer is not Player player || player.IsYourPlayer)
-                {
-                    continue;
-                }
-
-                if (!AllyUtil.IsAlly(local, player))
-                {
-                    continue;
-                }
-
-                var dist = Vector3.Distance(local.Position, player.Position);
-                if (dist > bestDist)
-                {
-                    continue;
-                }
-
-                var interactable = FindReviveInteractable(player);
-                if (interactable == null)
-                {
-                    continue;
-                }
-
-                bestDist = dist;
-                best = player;
-                bestInteractable = interactable;
-            }
-        }
-
-        if (bestInteractable == null)
-        {
+            MedSuitePlugin.DefibDebug(
+                $"Fika revive: no ReviveInteractable within {range}m."
+            );
             return false;
         }
 
-        var start = AccessTools.Method(bestInteractable.GetType(), "StartRevive");
-        if (start == null)
-        {
-            MedSuitePlugin.DefibDebug("Fika ReviveInteractable.StartRevive not found.");
-            return false;
-        }
-
-        start.Invoke(bestInteractable, null);
-        MedSuitePlugin.DefibDebug($"Started Fika revive on {best?.ProfileId}");
         return true;
+    }
+
+    private static bool InvokeFikaStartRevive(Player local, Component interactable)
+    {
+        try
+        {
+            var owner = local.GetComponent<GamePlayerOwner>()
+                ?? local.GetComponentInParent<GamePlayerOwner>()
+                ?? local.gameObject.GetComponentInChildren<GamePlayerOwner>();
+            if (owner == null)
+            {
+                MedSuitePlugin.DefibDebug("Fika revive: GamePlayerOwner missing.");
+                return false;
+            }
+
+            var type = interactable.GetType();
+            var getActions = AccessTools.Method(type, "GetActions", new[] { typeof(GamePlayerOwner) })
+                ?? AccessTools.Method(type, "GetActions");
+            if (getActions == null)
+            {
+                MedSuitePlugin.DefibDebug("Fika ReviveInteractable.GetActions not found.");
+                return false;
+            }
+
+            // Sets _localPlayer / _owner; StartRevive NREs without this.
+            getActions.Invoke(interactable, new object[] { owner });
+
+            var start = AccessTools.Method(type, "StartRevive");
+            if (start == null)
+            {
+                MedSuitePlugin.DefibDebug("Fika ReviveInteractable.StartRevive not found.");
+                return false;
+            }
+
+            start.Invoke(interactable, null);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            MedSuitePlugin.Log.LogError($"[MedSuite:Defib] Fika StartRevive failed: {ex}");
+            return false;
+        }
     }
 
     private static Component? FindReviveInteractable(Player player)
     {
         try
         {
-            var comps = player.gameObject.GetComponents<Component>();
+            var field = AccessTools.Field(player.GetType(), "_reviveInteractable");
+            if (field?.GetValue(player) is Component fromField && fromField != null)
+            {
+                return fromField;
+            }
+        }
+        catch
+        {
+            // ignore
+        }
+
+        try
+        {
+            var comps = player.gameObject.GetComponentsInChildren<Component>(true);
             foreach (var c in comps)
             {
                 if (c != null && c.GetType().Name == "ReviveInteractable")

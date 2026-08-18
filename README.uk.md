@@ -81,7 +81,7 @@ macOS / Linux: той самий процес через `mods_patch/manage-modp
 
 ## Примітки щодо збірки
 
-- **ModPack 4.0.13** (`v1.2.17+`) — повний server+client loadout (див. MANIFEST у zip), включно з **MedSuite 1.0.0** (автохоткеї + дефіб + ребаланс), **YellowFlareCurse 1.4.6**, **Saria 2.0.5**, **PackItems**, **InsuranceControl 1.1.0**, **ModInventory**, **Skipper** і **AmandsGraphics 1.7.0**
+- **ModPack 4.0.13** (`v1.2.18+`) — повний server+client loadout (див. MANIFEST у zip), включно з **MedSuite 1.0.1** (автохоткеї + дефіб + ребаланс; FIKA-revive без EFT-паті), **YellowFlareCurse 1.4.6**, **Saria 2.0.5**, **PackItems**, **InsuranceControl 1.1.0**, **ModInventory**, **Skipper** і **AmandsGraphics 1.7.0**
 - Використовуйте **`SPTQuestingBots`** (Continuous); DanW QuestingBots і окремий **Scav Population** не включені
 - Краще **`SAIN` StealthEngage** замість стокового SAIN (ті самі шляхи / GUID); manage-modpack прибирає альтернативні теки SAIN
 - **SVM не редистрибутується** (upstream PUSL). Опційна установка через пункт меню **4**

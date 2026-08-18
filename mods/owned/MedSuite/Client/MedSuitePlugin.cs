@@ -18,7 +18,7 @@ public class MedSuitePlugin : BaseUnityPlugin
 {
     public const string PluginGuid = "gadjed.medsuite";
     public const string PluginName = "Med Suite";
-    public const string PluginVersion = "1.0.0";
+    public const string PluginVersion = "1.0.1";
 
     /// <summary>Portable defibrillator (barter MedicalSupplies).</summary>
     public const string DefibrillatorTemplateId = "5c052e6986f7746b207bc3c9";
@@ -135,7 +135,7 @@ public class MedSuitePlugin : BaseUnityPlugin
             "2. Defib Ally Revive",
             "RequireSameGroup",
             true,
-            "Only GroupId teammates (e.g. Fika squad / shared group) count as allies."
+            "Only GroupId teammates count as allies. Fika coop humans are always allies (no EFT party required)."
         );
         Defib.AllowSameSide = Config.Bind(
             "2. Defib Ally Revive",

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.2
+- Fix Fika revive without an EFT party: treat `ObservedPlayer` humans as allies
+- Find Fika `ReviveInteractable` on registered (downed/ragdoll) players, not only `AllAlivePlayersList`
+- Call Fika `GetActions` before `StartRevive` so the channel actually starts
+
 ## 1.0.1
 - Fix defibrillator hotkey / inventory showing **0/0 uses** (vanilla barter `MaxResource=0`)
 - Client: quick-slot (and grid) UI shows a single revive charge

@@ -81,7 +81,7 @@ macOS / Linux: use `mods_patch/manage-modpack.sh` the same way (`./manage-modpac
 
 ## Loadout notes
 
-- **ModPack 4.0.13** (`v1.2.17+`) ships the full server+client loadout (see MANIFEST in the zip), including **MedSuite 1.0.0** (auto med hotkeys + defib revive + rebalance), **YellowFlareCurse 1.4.6**, **Saria 2.0.5**, **PackItems**, **InsuranceControl 1.1.0**, **ModInventory**, **Skipper**, and **AmandsGraphics 1.7.0**
+- **ModPack 4.0.13** (`v1.2.18+`) ships the full server+client loadout (see MANIFEST in the zip), including **MedSuite 1.0.1** (auto med hotkeys + defib revive + rebalance; Fika revive without EFT party), **YellowFlareCurse 1.4.6**, **Saria 2.0.5**, **PackItems**, **InsuranceControl 1.1.0**, **ModInventory**, **Skipper**, and **AmandsGraphics 1.7.0**
 - Use **`SPTQuestingBots`** (Continuous); DanW QuestingBots and standalone **Scav Population** are not included
 - Prefer **`SAIN` StealthEngage** over stock SAIN (same install paths / GUID); manage-modpack strips alternate SAIN folder names
 - **SVM is not redistributed** (upstream PUSL). Optional install via manage-modpack menu item **4**

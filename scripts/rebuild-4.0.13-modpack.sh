@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Rebuild SPT-4.0.13-ModPack.zip from last known-good full pack (v1.2.4),
 # replacing FastSurgery/ContinuousHealing/AutoMedHotkeys/DefibAllyRevive/MedRebalance
-# with MedSuite 1.0.0 and applying safe 4.0.13 overlays. Always writes forward-slash zip paths.
+# with MedSuite 1.0.1 and applying safe 4.0.13 overlays. Always writes forward-slash zip paths.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -94,7 +94,7 @@ rm -rf \
   "$STAGE/pack/BepInEx/plugins/FastSurgery.Client.dll" \
   "$STAGE/pack/BepInEx/plugins/FastSurgery.dll"
 
-echo "==> Overlay MedSuite 1.0.0 (replaces AutoMedHotkeys + DefibAllyRevive + MedRebalance)"
+echo "==> Overlay MedSuite 1.0.1 (replaces AutoMedHotkeys + DefibAllyRevive + MedRebalance)"
 rm -rf \
   "$STAGE/pack/user/mods/MedRebalance" \
   "$STAGE/pack/SPT/user/mods/MedRebalance" \
@@ -107,7 +107,7 @@ rm -rf \
   "$STAGE/pack/BepInEx/plugins/DefibAllyRevive.dll" \
   "$STAGE/pack/BepInEx/plugins/MedSuite.Client.dll" \
   "$STAGE/overlay/medsuite"
-extract_zip_norm "${ROOT}/mods_files/owned/MedSuite/MedSuite-1.0.0.zip" "$STAGE/overlay/medsuite"
+extract_zip_norm "${ROOT}/mods_files/owned/MedSuite/MedSuite-1.0.1.zip" "$STAGE/overlay/medsuite"
 merge_tree "$STAGE/overlay/medsuite" "$STAGE/pack"
 if [[ -d "$STAGE/pack/SPT/user/mods/MedSuite" ]]; then
   mkdir -p "$STAGE/pack/user/mods"
@@ -192,7 +192,7 @@ cat > "$STAGE/pack/MANIFEST.txt" <<EOF
 # Mod pack manifest
 # Built: ${BUILT_AT}
 # Target: SPT 4.0.13
-# Pack: v1.2.17
+# Pack: v1.2.18
 # Server mods: user/mods + SPT/user/mods (mirrored)
 
 MOD                      RELEASE_TAG
@@ -208,7 +208,7 @@ GildedKeyStorage         2.0.4
 InsuranceControl         v1.1.0
 LiveFleaPrices           2.0.1
 LootingBots              v1.7.0-spt-4.0
-MedSuite                 v1.0.0
+MedSuite                 v1.0.1
 ModInventory             v0.1.0
 MoreBotsAPI              2.0.1
 MoreCheckmarks           v2.2.0
@@ -244,7 +244,7 @@ SPT 4.0.13 вЂ” Mod Pack
 РЎРµСЂРІРµСЂРЅС– РјРѕРґРё РІ user/mods/ С– РґР·РµСЂРєР°Р»СЊРЅРѕ РІ SPT/user/mods/.
 РљР»С–С”РЅС‚СЃСЊРєС– РІ BepInEx/plugins/ (+ patchers/).
 QuestingBots Continuous РІРєР»СЋС‡Р°С” continuous population (РєРѕР»РёС€РЅС–Р№ Scav Population).
-MedSuite 1.0.0 (AutoMedHotkeys + DefibAllyRevive + MedRebalance / continuous healing).
+MedSuite 1.0.1 (AutoMedHotkeys + DefibAllyRevive + MedRebalance / continuous healing; Fika revive without EFT party).
 YellowFlareCurse 1.4.6 (4.0.13/net9), FastSellInFlea 1.2.0,
 InsuranceControl 1.1.0 (return rules + Insure All stash button),
 PackItems 1.0.0 (stash context menu — pack matching items into cases),

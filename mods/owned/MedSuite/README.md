@@ -2,7 +2,7 @@
 
 Unified medical toolkit for **SPT 4.0.13** — merges Auto Med Hotkeys, Defib Ally Revive, and Med Rebalance into one client+server mod with **F12** (ConfigurationManager) controls.
 
-**GUID:** `gadjed.medsuite` · **Version:** 1.0.0 · **Author:** gadjed
+**GUID:** `gadjed.medsuite` · **Version:** 1.0.1 · **Author:** gadjed
 
 ## Features
 
