@@ -48,7 +48,7 @@ internal static class HealingSession
     /// Soft-heal other limbs that only miss a few HP, consuming medkit resource.
     /// Bleed / fracture treatment stays on vanilla <see cref="ActiveHealthController.DoMedEffect"/>.
     /// </summary>
-    public static void ApplyScratchHeals(Player player, MedsItemClass medsItem)
+    public static void ApplyScratchHeals(Player player, Meds medsItem)
     {
         if (!MedSuitePlugin.Healing.ScratchHeal.Value || player == null || medsItem?.MedKitComponent == null)
         {
@@ -96,7 +96,7 @@ internal static class HealingSession
         }
     }
 
-    public static bool HasUsableResource(MedsItemClass medsItem)
+    public static bool HasUsableResource(Meds medsItem)
     {
         if (medsItem?.MedKitComponent == null)
         {

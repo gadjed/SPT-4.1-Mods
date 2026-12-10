@@ -18,7 +18,7 @@ public class InsuranceControlPlugin : BaseUnityPlugin
     // Matches server ModGuid / existing Forge listing (Insurance Control).
     public const string PluginGuid = "gadjed.insurancerefund";
     public const string PluginName = "gadjed-InsuranceControl";
-    public const string PluginVersion = "1.1.0";
+    public const string PluginVersion = "1.2.0";
 
     public const string PraporTraderId = "54cb50c76803fa8b248b4571";
     public const string TherapistTraderId = "54cb57776803fa99248b456e";
@@ -128,7 +128,7 @@ public class InsuranceControlPlugin : BaseUnityPlugin
         new ContainersPanelShowPatch().Enable();
         new EquipmentTabHidePatch().Enable();
 
-        Log.LogInfo($"{PluginName} v{PluginVersion} loaded (SPT 4.0.13).");
+        Log.LogInfo($"{PluginName} v{PluginVersion} loaded (SPT 4.1.6).");
     }
 
     public static string GetSelectedInsurerId()

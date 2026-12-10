@@ -37,18 +37,17 @@ internal class InventoryControllerCreatedPatch : ModulePatch
 }
 
 /// <summary>
-/// Bind once when the main-menu / stash inventory controller is created (GClass3388).
+/// Bind once when the main-menu / stash inventory controller is created (OfflineInventoryController).
 /// </summary>
 internal class StashInventoryControllerCreatedPatch : ModulePatch
 {
     protected override MethodBase GetTargetMethod()
     {
-        var type = AccessTools.TypeByName("GClass3388")
-            ?? AccessTools.TypeByName("GClass3387");
+        var type = typeof(OfflineInventoryController);
         if (type == null)
         {
             MedSuitePlugin.Log.LogError(
-                "[MedSuite:AutoMed] Could not find stash InventoryController type (GClass3388)."
+                "[MedSuite:AutoMed] Could not find stash InventoryController type (OfflineInventoryController)."
             );
             // Return a harmless method so Enable() does not throw; patch will no-op.
             return typeof(object).GetMethod(nameof(ToString))!;
@@ -57,7 +56,7 @@ internal class StashInventoryControllerCreatedPatch : ModulePatch
         var ctor = type.GetConstructor(
             BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic,
             null,
-            [typeof(IBackEndSession), typeof(Profile), typeof(string)],
+            [typeof(IClientSession), typeof(Profile), typeof(string)],
             null
         );
 
@@ -91,11 +90,11 @@ internal class MainMenuInventoryReadyPatch : ModulePatch
 {
     protected override MethodBase GetTargetMethod()
     {
-        return AccessTools.Method(typeof(MainMenuControllerClass), "method_5")!;
+        return AccessTools.Method(typeof(MainMenuShowOperation), "Init")!;
     }
 
     [PatchPostfix]
-    public static async void Postfix(MainMenuControllerClass __instance, Task __result)
+    public static async void Postfix(MainMenuShowOperation __instance, Task __result)
     {
         if (__result != null)
         {

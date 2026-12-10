@@ -1,48 +1,48 @@
-﻿using System.Reflection;
+using System.Reflection;
 using InsuranceControl.Patches;
 using SPTarkov.DI.Annotations;
 using SPTarkov.Reflection.Patching;
 using SPTarkov.Server.Core.DI;
-using SPTarkov.Server.Core.Helpers;
+using SPTarkov.Server.Core.Helpers.Items;
+using SPTarkov.Server.Core.Helpers.Profile;
+using SPTarkov.Server.Core.Helpers.Server;
 using SPTarkov.Server.Core.Models.Common;
 using SPTarkov.Server.Core.Models.Enums;
-using SPTarkov.Server.Core.Models.Logging;
+using Spectre.Console;
+using SPTarkov.Common.Models.Logging;
 using SPTarkov.Server.Core.Models.Spt.Config;
 using SPTarkov.Server.Core.Models.Spt.Mod;
-using SPTarkov.Server.Core.Models.Utils;
-using SPTarkov.Server.Core.Servers;
-using SPTarkov.Server.Core.Services;
+using SPTarkov.Server.Core.Models.Spt.Tables;
 using SPTarkov.Server.Core.Utils.Cloners;
 using Path = System.IO.Path;
 
 namespace InsuranceControl;
 
-public record ModMetadata : AbstractModMetadata
+public record ModMetadata : IModMetadata
 {
-    public override string ModGuid { get; init; } = "gadjed.insurancerefund";
-    public override string Name { get; init; } = "Insurance Control";
-    public override string Author { get; init; } = "gadjed";
-    public override List<string>? Contributors { get; init; } = null;
-    public override SemanticVersioning.Version Version { get; init; } = new("1.1.0");
-    public override SemanticVersioning.Range SptVersion { get; init; } = new("~4.0.0");
+    public string ModGuid { get; init; } = "gadjed.insurancerefund";
+    public string Name { get; init; } = "Insurance Control";
+    public string Author { get; init; } = "gadjed";
+    public List<string>? Contributors { get; init; } = null;
+    public SemanticVersioning.Version Version { get; init; } = new("1.2.0");
+    public SemanticVersioning.Range SptVersion { get; init; } = new("~4.1.0");
     // Client-only InsureAllPrapor is replaced by InsuranceControl.Client (same package).
-    public override List<string>? Incompatibilities { get; init; } = null;
-    public override Dictionary<string, SemanticVersioning.Range>? ModDependencies { get; init; } = null;
-    public override string? Url { get; init; } = "https://github.com/gadjed/Insurance-refund-SPT-mod";
-    public override bool? IsBundleMod { get; init; } = false;
-    public override string? License { get; init; } = "MIT";
+    public List<string>? Incompatibilities { get; init; } = null;
+    public Dictionary<string, SemanticVersioning.Range>? ModDependencies { get; init; } = null;
+    public string? Url { get; init; } = "https://github.com/gadjed/Insurance-refund-SPT-mod";
+    public bool HasPrepatcher { get; init; } = false;
+    public string License { get; init; } = "MIT";
 }
 
-[Injectable(TypePriority = OnLoadOrder.PostDBModLoader + 1)]
+[Injectable(TypePriority = OnLoadOrder.Preload + 1)]
 public class InsuranceControlMod(
     ISptLogger<InsuranceControlMod> logger,
     ModHelper modHelper,
-    ConfigServer configServer,
-    DatabaseService databaseService,
+    InsuranceConfig insuranceConfig,
+    TradersTable tradersTable,
     ItemHelper itemHelper,
     ProfileHelper profileHelper,
-    ICloner cloner,
-    PatchManager patchManager
+    ICloner cloner
 ) : IOnLoad
 {
     public static ModConfig Config { get; private set; } = new();
@@ -59,7 +59,7 @@ public class InsuranceControlMod(
         [Traders.THERAPIST.ToString()] = Traders.THERAPIST,
     };
 
-    public Task OnLoad()
+    public Task OnLoadAsync(CancellationToken cancellationToken)
     {
         ItemHelper = itemHelper;
         ProfileHelper = profileHelper;
@@ -72,7 +72,7 @@ public class InsuranceControlMod(
             ? modHelper.GetJsonDataFromFile<ModConfig>(pathToMod, "config.json")
             : new ModConfig();
 
-        ApplyInsuranceConfig(configServer.GetConfig<InsuranceConfig>());
+        ApplyInsuranceConfig(insuranceConfig);
         ApplyTraderReturnHours();
         EnableContentPatches();
 
@@ -81,7 +81,7 @@ public class InsuranceControlMod(
             : Config.ReturnTimeOverrideSeconds;
 
         logger.Success(
-            $"[InsuranceControl] Loaded v1.1.0. Return={effectiveReturn}s"
+            $"[InsuranceControl] Loaded v1.2.0. Return={effectiveReturn}s"
                 + (Config.DebugReturnSeconds > 0 ? " (DEBUG)" : "")
                 + $", MagsWithAmmo={Config.ReturnMagazinesWithAmmo}, "
                 + $"ContainersWithContents={Config.ReturnContainersWithContents}."
@@ -106,7 +106,7 @@ public class InsuranceControlMod(
             logger.LogWithColor(
                 $"[InsuranceControl] DEBUG fast return enabled: {Config.DebugReturnSeconds}s "
                     + $"(poll every {insurance.RunIntervalSeconds}s).",
-                LogTextColor.Yellow
+                Color.Yellow
             );
         }
         else if (Config.RunIntervalSeconds > 0)
@@ -128,7 +128,7 @@ public class InsuranceControlMod(
 
             logger.LogWithColor(
                 $"[InsuranceControl] {key}: lost chance {clampedLost}% (return chance {returnChance}%)",
-                LogTextColor.Cyan
+                Color.Aqua
             );
         }
     }
@@ -141,7 +141,7 @@ public class InsuranceControlMod(
             {
                 logger.LogWithColor(
                     $"[InsuranceControl] Using ReturnTimeOverrideSeconds={Config.ReturnTimeOverrideSeconds}; TraderReturnHours ignored.",
-                    LogTextColor.Cyan
+                    Color.Aqua
                 );
             }
 
@@ -156,7 +156,7 @@ public class InsuranceControlMod(
                 continue;
             }
 
-            var trader = databaseService.GetTrader(traderId);
+            var trader = tradersTable.GetTrader(traderId);
             if (trader?.Base?.Insurance is null)
             {
                 logger.Warning($"[InsuranceControl] Trader insurance settings missing: {key}");
@@ -170,7 +170,7 @@ public class InsuranceControlMod(
 
             logger.LogWithColor(
                 $"[InsuranceControl] {key}: return window {min}-{max}h",
-                LogTextColor.Cyan
+                Color.Aqua
             );
         }
     }
@@ -183,14 +183,28 @@ public class InsuranceControlMod(
             return;
         }
 
-        patchManager.PatcherName = "InsuranceControl";
-        patchManager.AddPatch(new SnapshotRaidInventoryPatch());
-        patchManager.AddPatch(new EnrichLostInsuredItemsPatch());
-        patchManager.EnablePatches();
-        logger.LogWithColor(
-            "[InsuranceControl] Content enrichment + pre-raid snapshot patches enabled.",
-            LogTextColor.Cyan
-        );
+        // SPT 4.1: PatchManager reports init failures only via Console.WriteLine, which never reaches the
+        // server log. Enable each patch directly (as Fika does) and log the outcome explicitly.
+        EnablePatch(new SnapshotRaidInventoryPatch());
+        EnablePatch(new EnrichLostInsuredItemsPatch());
+    }
+
+    private void EnablePatch(AbstractPatch patch)
+    {
+        var name = patch.GetType().Name;
+        try
+        {
+            patch.Enable();
+            var target = patch.TargetMethod;
+            logger.LogWithColor(
+                $"[InsuranceControl] Patch {name} -> {target?.DeclaringType?.Name}.{target?.Name} (active={patch.IsActive}).",
+                Color.Aqua
+            );
+        }
+        catch (Exception ex)
+        {
+            logger.Error($"[InsuranceControl] Patch {name} failed to enable: {ex}");
+        }
     }
 
     private static bool TryResolveTraderId(string key, out MongoId traderId)

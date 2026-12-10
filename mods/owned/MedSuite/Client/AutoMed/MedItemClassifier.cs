@@ -17,7 +17,7 @@ internal static class MedItemClassifier
         "5c0e533786f7747fa23f4d47", // Zagustin hemostatic drug injector
     };
 
-    public static bool IsMedkit(Item item) => item is MedKitItemClass;
+    public static bool IsMedkit(Item item) => item is MedKit;
 
     public static bool IsBleedStopper(Item item)
     {
@@ -31,7 +31,7 @@ internal static class MedItemClassifier
 
     public static bool IsBandage(Item item)
     {
-        if (item is not MedicalItemClass medical)
+        if (item is not Medical medical)
         {
             return false;
         }
@@ -57,7 +57,7 @@ internal static class MedItemClassifier
 
     public static float ResourceScore(Item item)
     {
-        if (item is MedsItemClass meds && meds.MedKitComponent != null)
+        if (item is Meds meds && meds.MedKitComponent != null)
         {
             return meds.MedKitComponent.HpResource;
         }

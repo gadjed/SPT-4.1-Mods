@@ -38,9 +38,9 @@ internal static class AllyReviveService
             // Fika: teammate is a ragdoll ObservedPlayer, not in this mod's downed tracker.
             if (TryFindFikaRevive(local, out var fikaPlayer, out var interactable))
             {
-                if (local.CurrentState is not IdleStateClass)
+                if (local.CurrentState is not IdlePlayerState)
                 {
-                    NotificationManagerClass.DisplayWarningNotification("Stand still to revive.");
+                    NotificationManager.DisplayWarningNotification("Stand still to revive.");
                     return true;
                 }
 
@@ -56,7 +56,7 @@ internal static class AllyReviveService
                 }
             }
 
-            NotificationManagerClass.DisplayMessageNotification(
+            NotificationManager.DisplayMessageNotification(
                 "No downed ally in range.",
                 ENotificationDurationType.Default,
                 ENotificationIconType.Alert,
@@ -65,9 +65,9 @@ internal static class AllyReviveService
             return true; // consume the hotkey press; don't TryProceed barter item
         }
 
-        if (local.CurrentState is not IdleStateClass)
+        if (local.CurrentState is not IdlePlayerState)
         {
-            NotificationManagerClass.DisplayWarningNotification("Stand still to revive.");
+            NotificationManager.DisplayWarningNotification("Stand still to revive.");
             return true;
         }
 
@@ -100,7 +100,7 @@ internal static class AllyReviveService
                     var target = Comfort.Common.Singleton<GameWorld>.Instance?.GetAlivePlayerByProfileID(allyId);
                     if (target == null || !AllyDownedTracker.IsDowned(allyId))
                     {
-                        NotificationManagerClass.DisplayWarningNotification("Ally is no longer revivable.");
+                        NotificationManager.DisplayWarningNotification("Ally is no longer revivable.");
                         return;
                     }
 
@@ -111,7 +111,7 @@ internal static class AllyReviveService
                         ConsumeDefibrillator(local, defib);
                     }
 
-                    NotificationManagerClass.DisplayMessageNotification(
+                    NotificationManager.DisplayMessageNotification(
                         $"{allyName} revived.",
                         ENotificationDurationType.Default,
                         ENotificationIconType.Default,
@@ -219,7 +219,7 @@ internal static class AllyReviveService
             }
 
             var controller = local.InventoryController;
-            var result = InteractionsHandlerClass.DiscardWithoutRestrictions(item, controller);
+            var result = ItemManipulator.DiscardWithoutRestrictions(item, controller);
             if (!result.Succeeded)
             {
                 MedSuitePlugin.Log.LogWarning(

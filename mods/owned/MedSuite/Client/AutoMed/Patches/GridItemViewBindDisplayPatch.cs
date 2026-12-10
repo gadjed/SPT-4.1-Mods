@@ -26,7 +26,7 @@ internal class GridItemViewBindDisplayPatch : ModulePatch
     }
 
     [PatchPostfix]
-    public static void Postfix(GridItemView __instance, TraderControllerClass itemController)
+    public static void Postfix(GridItemView __instance, ItemController itemController)
     {
         try
         {

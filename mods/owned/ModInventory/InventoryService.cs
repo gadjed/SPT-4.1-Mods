@@ -68,7 +68,7 @@ public class InventoryService
 
         return new ModsManifestDto
         {
-            Spt = "4.0.13",
+            Spt = "4.1.6",
             Revision = DateTime.UtcNow.ToString("o"),
             GameRootHint = GameRoot,
             Mods = mods.Values.OrderBy(m => m.Id, StringComparer.OrdinalIgnoreCase).ToList(),
@@ -147,12 +147,13 @@ public class InventoryService
     private static string ResolveGameRoot(string modFolder)
     {
         var full = Path.GetFullPath(modFolder);
-        // .../SPT/user/mods/ModInventory
+        // .../SPT_Runtime/user/mods/ModInventory (SPT 4.1) or .../SPT/user/mods/ModInventory (4.0)
         var sptUserMods = Path.GetDirectoryName(full); // mods
         var sptUser = Path.GetDirectoryName(sptUserMods); // user
         var spt = Path.GetDirectoryName(sptUser); // SPT
         if (!string.IsNullOrEmpty(spt) &&
-            string.Equals(Path.GetFileName(spt), "SPT", StringComparison.OrdinalIgnoreCase))
+            (string.Equals(Path.GetFileName(spt), "SPT_Runtime", StringComparison.OrdinalIgnoreCase)
+             || string.Equals(Path.GetFileName(spt), "SPT", StringComparison.OrdinalIgnoreCase)))
         {
             var parent = Path.GetDirectoryName(spt);
             if (!string.IsNullOrEmpty(parent) && LooksLikeGameRoot(parent))
@@ -218,7 +219,7 @@ public class InventoryService
 public sealed class ModsManifestDto
 {
     [JsonPropertyName("spt")]
-    public string Spt { get; set; } = "4.0.13";
+    public string Spt { get; set; } = "4.1.6";
 
     [JsonPropertyName("revision")]
     public string Revision { get; set; } = "";

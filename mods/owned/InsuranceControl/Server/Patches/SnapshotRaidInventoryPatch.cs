@@ -2,9 +2,10 @@ using System.Reflection;
 using HarmonyLib;
 using SPTarkov.Reflection.Patching;
 using SPTarkov.Server.Core.Models.Common;
-using SPTarkov.Server.Core.Models.Eft.Match;
-using SPTarkov.Server.Core.Models.Logging;
-using SPTarkov.Server.Core.Services;
+using SPTarkov.Server.Core.Models.Eft.Common;
+using Spectre.Console;
+using SPTarkov.Common.Models.Logging;
+using SPTarkov.Server.Core.Services.InRaid;
 
 namespace InsuranceControl.Patches;
 
@@ -15,27 +16,27 @@ public class SnapshotRaidInventoryPatch : AbstractPatch
 {
     protected override MethodBase GetTargetMethod()
     {
-        return AccessTools.Method(typeof(LocationLifecycleService), nameof(LocationLifecycleService.StartLocalRaid));
+        // SPT 4.1: StartLocalRaid became async (StartLocalRaidAsync). A postfix on an async method fires at
+        // its first await, so hook the synchronous pre-raid inventory step it calls instead.
+        return AccessTools.Method(typeof(LocationLifecycleService), "HandlePreRaidInventoryChecks");
     }
 
     [PatchPostfix]
-    public static void Postfix(MongoId sessionId, StartLocalRaidRequestData request)
+    public static void Postfix(string playerSide, PmcData pmcData, MongoId sessionId)
     {
         // Insurance is PMC-only; scav raids use a different inventory.
-        if (!string.Equals(request.PlayerSide, "pmc", StringComparison.OrdinalIgnoreCase))
+        if (!string.Equals(playerSide, "pmc", StringComparison.OrdinalIgnoreCase))
         {
             return;
         }
 
-        var profileHelper = InsuranceControlMod.ProfileHelper;
         var cloner = InsuranceControlMod.Cloner;
-        if (profileHelper is null || cloner is null)
+        if (cloner is null)
         {
             return;
         }
 
-        var pmc = profileHelper.GetPmcProfile(sessionId);
-        var items = pmc?.Inventory?.Items;
+        var items = pmcData?.Inventory?.Items;
         if (items is null || items.Count == 0)
         {
             return;
@@ -50,7 +51,7 @@ public class SnapshotRaidInventoryPatch : AbstractPatch
         RaidInventorySnapshot.Store(sessionId, clone);
         InsuranceControlMod.Logger?.LogWithColor(
             $"[InsuranceControl] Pre-raid inventory snapshot stored ({clone.Count} items).",
-            LogTextColor.Cyan
+            Color.Aqua
         );
     }
 }

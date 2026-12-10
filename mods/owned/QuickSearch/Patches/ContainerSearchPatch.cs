@@ -48,9 +48,9 @@ internal static class ContainerSearchPatch
 
     private static (MethodInfo? InitialMoveNext, MethodInfo? RevealMoveNext) DiscoverSearchStateMachines()
     {
-        // Prefer known SPT 4.0.13 nested state-machine names.
-        var knownInitial = AccessTools.TypeByName("GClass3515+Struct915");
-        var knownReveal = AccessTools.TypeByName("GClass3515+Struct916");
+        // Prefer known SPT 4.1.x (EFT 0.16.9) nested state-machine names.
+        var knownInitial = AccessTools.TypeByName("EFT.InventoryLogic.Operations.ActiveSearchContentOperation+CG_Open");
+        var knownReveal = AccessTools.TypeByName("EFT.InventoryLogic.Operations.ActiveSearchContentOperation+CG_SearchContent");
         if (knownInitial is not null && knownReveal is not null)
         {
             return (

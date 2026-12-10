@@ -55,11 +55,11 @@ internal class MoveOperationRaiseEventsPatch : ModulePatch
 {
     protected override MethodBase GetTargetMethod()
     {
-        return AccessTools.Method(typeof(GClass3411), nameof(GClass3411.RaiseEvents))!;
+        return AccessTools.Method(typeof(MoveResult), nameof(MoveResult.RaiseEvents))!;
     }
 
     [PatchPostfix]
-    public static void Postfix(GClass3411 __instance, IItemOwner owner, CommandStatus status)
+    public static void Postfix(MoveResult __instance, IItemOwner owner, CommandStatus status)
     {
         if (status != CommandStatus.Succeed || owner is not InventoryController controller)
         {

@@ -13,14 +13,14 @@ internal class InventoryAddItemPatch : ModulePatch
 {
     protected override MethodBase GetTargetMethod()
     {
-        return typeof(TraderControllerClass).GetMethod(
-            nameof(TraderControllerClass.RaiseAddEvent),
+        return typeof(ItemController).GetMethod(
+            nameof(ItemController.RaiseAddEvent),
             BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic
         )!;
     }
 
     [PatchPostfix]
-    public static void Postfix(TraderControllerClass __instance, GEventArgs2 args)
+    public static void Postfix(ItemController __instance, AddItemEventArgs args)
     {
         if (args == null || args.Status != CommandStatus.Succeed || args.Item == null)
         {

@@ -1,13 +1,15 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using EFT.Communications;
 using EFT.InventoryLogic;
 using EFT.UI;
+using EFT.UI.Insurance;
 
 namespace InsuranceControl.Client;
 
 /// <summary>
-/// Collects equippable player gear and insures it via vanilla <see cref="InsuranceCompanyClass"/>.
+/// Collects equippable player gear and insures it via vanilla <see cref="InsuranceCompany"/>.
 /// No confirmation dialog — same purchase path as context-menu insure.
 /// </summary>
 internal static class InsureAllService
@@ -18,7 +20,7 @@ internal static class InsureAllService
 
     public static void InsureEquippedGear(
         InventoryController inventoryController,
-        InsuranceCompanyClass insurance,
+        InsuranceCompany insurance,
         Action? onFinished = null)
     {
         if (_busy)
@@ -52,7 +54,7 @@ internal static class InsureAllService
             return;
         }
 
-        var insuranceItems = rootItems.Select(ItemClass.FindOrCreate).ToList();
+        var insuranceItems = rootItems.Select(InsuredItem.FindOrCreate).ToList();
         var insurable = BuildInsurableList(insurance, insuranceItems);
 
         if (insurable.Count == 0)
@@ -142,14 +144,14 @@ internal static class InsureAllService
             .ToList();
     }
 
-    private static List<ItemClass> BuildInsurableList(
-        InsuranceCompanyClass insurance,
-        List<ItemClass> roots)
+    private static List<InsuredItem> BuildInsurableList(
+        InsuranceCompany insurance,
+        List<InsuredItem> roots)
     {
         var seen = new HashSet<string>(StringComparer.Ordinal);
-        var result = new List<ItemClass>();
+        var result = new List<InsuredItem>();
 
-        void TryAdd(ItemClass item)
+        void TryAdd(InsuredItem item)
         {
             if (item == null || string.IsNullOrEmpty(item.Id) || !seen.Add(item.Id))
             {
@@ -176,7 +178,7 @@ internal static class InsureAllService
         return result;
     }
 
-    private static int SumPrice(InsuranceCompanyClass insurance, string insurerId, List<ItemClass> items)
+    private static int SumPrice(InsuranceCompany insurance, string insurerId, List<InsuredItem> items)
     {
         int total = 0;
         foreach (var item in items)
@@ -199,7 +201,7 @@ internal static class InsureAllService
             return 0;
         }
 
-        var sums = GClass3373.GetMoneySums(stash.Grid.ContainedItems.Keys);
+        var sums = InventoryExtension.GetMoneySums(stash.Grid.ContainedItems.Keys);
         return sums.TryGetValue(ECurrencyType.RUB, out int rub) ? rub : 0;
     }
 
@@ -207,11 +209,11 @@ internal static class InsureAllService
     {
         if (warning)
         {
-            NotificationManagerClass.DisplayWarningNotification(message);
+            NotificationManager.DisplayWarningNotification(message);
         }
         else
         {
-            NotificationManagerClass.DisplayMessageNotification(message);
+            NotificationManager.DisplayMessageNotification(message);
         }
     }
 }

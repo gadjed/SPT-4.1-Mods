@@ -7,7 +7,7 @@
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <Deterministic>true</Deterministic>
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
     <Authors>gadjed</Authors>
   </PropertyGroup>
 
@@ -18,39 +18,39 @@
 
   <ItemGroup>
     <Reference Include="0Harmony">
-      <HintPath>..\..\QuickSearch\References\0Harmony.dll</HintPath>
+      <HintPath>References\0Harmony.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="BepInEx">
-      <HintPath>..\..\QuickSearch\References\BepInEx.dll</HintPath>
+      <HintPath>References\BepInEx.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="Assembly-CSharp">
-      <HintPath>..\..\..\forks\SAIN\References\hollowed.dll</HintPath>
+      <HintPath>References\Assembly-CSharp.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="Comfort">
-      <HintPath>..\..\..\forks\SAIN\References\Comfort.dll</HintPath>
+      <HintPath>References\Comfort.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="Sirenix.Serialization">
-      <HintPath>..\..\..\forks\SAIN\References\Sirenix.Serialization.dll</HintPath>
+      <HintPath>References\Sirenix.Serialization.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="spt-reflection">
-      <HintPath>..\..\..\forks\SAIN\References\spt-reflection.dll</HintPath>
+      <HintPath>References\spt-reflection.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="UnityEngine">
-      <HintPath>..\..\QuickSearch\References\UnityEngine.dll</HintPath>
+      <HintPath>References\UnityEngine.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="UnityEngine.CoreModule">
-      <HintPath>..\..\QuickSearch\References\UnityEngine.CoreModule.dll</HintPath>
+      <HintPath>References\UnityEngine.CoreModule.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="UnityEngine.UI">
-      <HintPath>..\..\..\forks\SPTQuestingBots\Client\References\UnityEngine.UI.dll</HintPath>
+      <HintPath>References\UnityEngine.UI.dll</HintPath>
       <Private>false</Private>
     </Reference>
   </ItemGroup>

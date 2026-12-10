@@ -1,6 +1,7 @@
 using MedSuite.Client.Healing;
 using System.Reflection;
 using EFT;
+using EFT.HealthSystem;
 using SPT.Reflection.Patching;
 
 namespace MedSuite.Client.Healing.Patches;
@@ -9,7 +10,7 @@ internal class CancelHealPatch : ModulePatch
 {
     protected override MethodBase GetTargetMethod()
     {
-        return typeof(GClass3010).GetMethod(nameof(GClass3010.CancelApplyingItem));
+        return typeof(PlayerHealthController).GetMethod(nameof(PlayerHealthController.CancelApplyingItem));
     }
 
     [PatchPrefix]

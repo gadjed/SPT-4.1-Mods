@@ -5,7 +5,9 @@ using BepInEx.Logging;
 using MedSuite.Client.AutoMed.Patches;
 using MedSuite.Client.Defib.Patches;
 using MedSuite.Client.Healing.Patches;
+using MedSuite.Client.Defib;
 using SPT.Reflection.Patching;
+using UnityEngine;
 
 namespace MedSuite.Client;
 
@@ -18,7 +20,7 @@ public class MedSuitePlugin : BaseUnityPlugin
 {
     public const string PluginGuid = "gadjed.medsuite";
     public const string PluginName = "Med Suite";
-    public const string PluginVersion = "1.0.1";
+    public const string PluginVersion = "1.1.0";
 
     /// <summary>Portable defibrillator (barter MedicalSupplies).</summary>
     public const string DefibrillatorTemplateId = "5c052e6986f7746b207bc3c9";
@@ -46,6 +48,12 @@ public class MedSuitePlugin : BaseUnityPlugin
         public static ConfigEntry<bool> Debug { get; internal set; } = null!;
     }
 
+    public static class ReviveSafety
+    {
+        public static ConfigEntry<bool> Enabled { get; internal set; } = null!;
+        public static ConfigEntry<KeyboardShortcut> RepairHotkey { get; internal set; } = null!;
+    }
+
     public static class Healing
     {
         public static ConfigEntry<bool> ContinuousHealing { get; internal set; } = null!;
@@ -66,12 +74,50 @@ public class MedSuitePlugin : BaseUnityPlugin
         BindAutoMed();
         BindDefib();
         BindHealing();
+        BindReviveSafety();
 
         EnableAutoMedPatches();
         EnableDefibPatches();
         EnableHealingPatches();
+        EnableReviveSafetyPatches();
 
-        Log.LogInfo($"{PluginName} v{PluginVersion} loaded (SPT 4.0.13). Configure via F12.");
+        Log.LogInfo($"{PluginName} v{PluginVersion} loaded (SPT 4.1.6). Configure via F12.");
+    }
+
+    private void Update()
+    {
+        if (ReviveSafety.RepairHotkey?.Value.IsDown() == true)
+        {
+            FikaReviveGuard.Repair(AllyUtil.GetLocalPlayer(), manual: true, fixHands: true);
+        }
+    }
+
+    private void BindReviveSafety()
+    {
+        ReviveSafety.Enabled = Config.Bind(
+            "6. Revive Safety",
+            "Enabled",
+            true,
+            "After a Fika revive, check a few times that you are not left invulnerable, frozen or with empty hands, and repair it."
+        );
+        ReviveSafety.RepairHotkey = Config.Bind(
+            "6. Revive Safety",
+            "Repair Hotkey",
+            new KeyboardShortcut(KeyCode.End, KeyCode.LeftControl),
+            "Manual repair: restore damage, unlock movement and reset hands to the last weapon (use if stuck after a revive)."
+        );
+    }
+
+    private void EnableReviveSafetyPatches()
+    {
+        if (!FikaReviveGuard.FikaPresent || FikaReviveGuard.ToggleDownedMethod == null)
+        {
+            Log.LogInfo("[MedSuite] Fika not detected — Fika revive safety hook skipped.");
+            return;
+        }
+
+        EnablePatch(new FikaToggleDownedPatch());
+        Log.LogInfo("[MedSuite] Fika revive safety hook enabled.");
     }
 
     private void BindAutoMed()
@@ -175,7 +221,7 @@ public class MedSuitePlugin : BaseUnityPlugin
             "3. Continuous Healing",
             "Heal Limbs",
             true,
-            "Also continue with surgery kits / splints (MedicalItemClass)."
+            "Also continue with surgery kits / splints (Medical)."
         );
         Healing.HealDelay = Config.Bind(
             "3. Continuous Healing",

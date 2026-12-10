@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Reflection;
 using EFT.InventoryLogic;
 using EFT.UI;
@@ -14,6 +15,10 @@ public sealed class PackItemsContextMenuPatch : ModulePatch
 {
     private const string ActionKey = "PackItems";
 
+    // SPT 4.1 / EFT 0.16.9: the dynamic interaction map is the private field _dynamicInteractions.
+    private static readonly AccessTools.FieldRef<ContextInteractions<EItemInfoButton>, Dictionary<string, DynamicContextInteraction>> DynamicInteractionsRef =
+        AccessTools.FieldRefAccess<ContextInteractions<EItemInfoButton>, Dictionary<string, DynamicContextInteraction>>("_dynamicInteractions");
+
     protected override MethodBase GetTargetMethod()
     {
         return AccessTools.Method(typeof(ItemUiContext), nameof(ItemUiContext.GetItemContextInteractions));
@@ -21,8 +26,8 @@ public sealed class PackItemsContextMenuPatch : ModulePatch
 
     [PatchPostfix]
     private static void Postfix(
-        ItemContextAbstractClass itemContext,
-        ItemInfoInteractionsAbstractClass<EItemInfoButton> __result)
+        ItemContext itemContext,
+        ContextInteractions<EItemInfoButton> __result)
     {
         if (!PackItemsPlugin.Enabled.Value || __result == null || itemContext?.Item == null)
         {
@@ -43,7 +48,7 @@ public sealed class PackItemsContextMenuPatch : ModulePatch
         string label = PackItemsPlugin.MenuLabel.Value;
         Sprite? icon = PackService.MenuIcon();
 
-        __result.Dictionary_0[ActionKey] = new DynamicInteractionClass(
+        DynamicInteractionsRef(__result)[ActionKey] = new DynamicContextInteraction(
             ActionKey,
             label,
             () => PackService.PackIntoContainer(container),

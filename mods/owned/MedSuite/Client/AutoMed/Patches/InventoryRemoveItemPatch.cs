@@ -12,14 +12,14 @@ internal class InventoryRemoveItemPatch : ModulePatch
 {
     protected override MethodBase GetTargetMethod()
     {
-        return typeof(TraderControllerClass).GetMethod(
-            nameof(TraderControllerClass.RaiseRemoveEvent),
+        return typeof(ItemController).GetMethod(
+            nameof(ItemController.RaiseRemoveEvent),
             BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic
         )!;
     }
 
     [PatchPostfix]
-    public static void Postfix(TraderControllerClass __instance, GEventArgs3 args)
+    public static void Postfix(ItemController __instance, RemoveItemEventArgs args)
     {
         if (args == null || args.Status != CommandStatus.Succeed || args.Item == null)
         {

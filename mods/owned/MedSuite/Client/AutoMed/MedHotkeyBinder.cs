@@ -7,7 +7,7 @@ using EFT.InventoryLogic;
 
 namespace MedSuite.Client.AutoMed;
 
-using BindOperation = GClass3431;
+using BindOperation = BindResult;
 
 /// <summary>
 /// Keeps quick slots 4/5/6 bound to medkits / bleed-stoppers / bandages in pockets or rig.
@@ -172,8 +172,8 @@ internal static class MedHotkeyBinder
     {
         try
         {
-            controller.RaiseBindItemEvent(new GEventArgs11(item, slot, CommandStatus.Begin, controller));
-            controller.RaiseBindItemEvent(new GEventArgs11(item, slot, CommandStatus.Succeed, controller));
+            controller.RaiseBindItemEvent(new BindItemEventArgs(item, slot, CommandStatus.Begin, controller));
+            controller.RaiseBindItemEvent(new BindItemEventArgs(item, slot, CommandStatus.Succeed, controller));
         }
         catch (Exception ex)
         {
@@ -239,7 +239,7 @@ internal static class MedHotkeyBinder
                 continue;
             }
 
-            foreach (var item in GClass3380.GetAllItems(container))
+            foreach (var item in ItemExtensions.GetAllItems(container))
             {
                 if (ReferenceEquals(item, container))
                 {

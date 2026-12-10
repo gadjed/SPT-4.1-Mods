@@ -4,7 +4,9 @@ using System.Linq;
 using System.Threading.Tasks;
 using Comfort.Common;
 using EFT;
+using EFT.Communications;
 using EFT.InventoryLogic;
+using EFT.Utilities;
 using UnityEngine;
 
 namespace PackItems;
@@ -24,7 +26,7 @@ internal static class PackService
         return item is CompoundItem container
             && container.Grids != null
             && container.Grids.Length > 0
-            && item is not StashItemClass;
+            && item is not Stash;
     }
 
     public static void PackIntoContainer(CompoundItem container)
@@ -60,7 +62,7 @@ internal static class PackService
     private static async Task PackAsync(
         CompoundItem container,
         InventoryController inventoryController,
-        StashItemClass stash)
+        Stash stash)
     {
         _busy = true;
         int moved = 0;
@@ -94,11 +96,11 @@ internal static class PackService
                     continue;
                 }
 
-                var operation = InteractionsHandlerClass.QuickFindAppropriatePlace(
+                var operation = ItemManipulator.QuickFindAppropriatePlace(
                     item,
                     inventoryController,
                     new CompoundItem[] { container },
-                    InteractionsHandlerClass.EMoveItemOrder.Apply,
+                    ItemManipulator.EMoveItemOrder.Apply,
                     true);
 
                 if (operation.Failed)
@@ -150,7 +152,7 @@ internal static class PackService
 
     private static bool ContainerAccepts(CompoundItem container, Item item)
     {
-        foreach (StashGridClass grid in container.Grids)
+        foreach (Grid grid in container.Grids)
         {
             ItemFilter[]? filters = grid.Filters;
             if (filters == null || filters.Length == 0)
@@ -158,7 +160,7 @@ internal static class PackService
                 return true;
             }
 
-            if (GClass3124.CheckItemFilter(filters, item))
+            if (ItemFilterExtension.CheckItemFilter(filters, item))
             {
                 return true;
             }
@@ -187,11 +189,11 @@ internal static class PackService
     {
         if (warning)
         {
-            NotificationManagerClass.DisplayWarningNotification(message);
+            NotificationManager.DisplayWarningNotification(message);
         }
         else
         {
-            NotificationManagerClass.DisplayMessageNotification(message);
+            NotificationManager.DisplayMessageNotification(message);
         }
     }
 
@@ -199,7 +201,7 @@ internal static class PackService
     {
         try
         {
-            return CacheResourcesPopAbstractClass.Pop<Sprite>("Characteristics/Icons/UnloadAmmo");
+            return ResourcesCache.Pop<Sprite>("Characteristics/Icons/UnloadAmmo");
         }
         catch
         {

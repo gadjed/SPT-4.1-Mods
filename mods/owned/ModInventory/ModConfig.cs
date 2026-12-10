@@ -6,7 +6,7 @@ public sealed class ModConfig
     [
         "BepInEx/plugins",
         "BepInEx/patchers",
-        "SPT/user/mods",
+        "SPT_Runtime/user/mods",
         "user/mods",
     ];
 

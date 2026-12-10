@@ -1,15 +1,16 @@
 # Med Suite
 
-Unified medical toolkit for **SPT 4.0.13** — merges Auto Med Hotkeys, Defib Ally Revive, and Med Rebalance into one client+server mod with **F12** (ConfigurationManager) controls.
+Unified medical toolkit for **SPT 4.1.6** — merges Auto Med Hotkeys, Defib Ally Revive, and Med Rebalance into one client+server mod with **F12** (ConfigurationManager) controls.
 
-**GUID:** `gadjed.medsuite` · **Version:** 1.0.1 · **Author:** gadjed
+**GUID:** `gadjed.medsuite` · **Version:** 1.1.0 · **Author:** gadjed
 
 ## Features
 
 | Module | What it does |
 |--------|----------------|
 | **Auto Med Hotkeys** | Auto-binds medkits / bleed-stoppers / bandages to quick slots **4 / 5 / 6** |
-| **Defib Ally Revive** | Downs GroupId allies instead of killing them; revive with a Portable defibrillator on a quick slot |
+| **Defib Ally Revive** | Downs GroupId AI allies instead of killing them; revive with a Portable defibrillator on a quick slot |
+| **Revive Safety** | Fika co-op: after a revive, repairs leftover invulnerability, movement locks and empty hands; manual repair hotkey |
 | **Continuous Healing** | Multi-limb heal continue, scratch top-ups, cancel-on-damage |
 | **Server rebalance** | Shortens surgery/splint `MedUseTime`; sets defibrillator resource to 1/1 for UI |
 
@@ -19,8 +20,8 @@ Extract into the SPT **game root** (no extra wrapper folder):
 
 ```text
 BepInEx/plugins/MedSuite.Client.dll
-SPT/user/mods/MedSuite/MedSuite.dll
-SPT/user/mods/MedSuite/config.json
+SPT_Runtime/user/mods/MedSuite/MedSuite.dll
+SPT_Runtime/user/mods/MedSuite/config.json
 ```
 
 Remove the old standalone mods if present:
@@ -57,6 +58,9 @@ Press **F12** (ConfigurationManager) → **Med Suite**. Each module has an **Ena
 | FullHealOnRevive | true | Full heal vs minimal vital restore |
 | Debug | false | Verbose logs |
 
+> **Fika co-op:** human teammates are downed and revived by Fika itself (interact with the downed
+> player) — a defibrillator is not required for that. This module only applies to AI allies.
+
 ### 3–5. Continuous Healing / Interrupt / Scratch Heal
 
 | Key | Default | Description |
@@ -69,6 +73,16 @@ Press **F12** (ConfigurationManager) → **Med Suite**. Each module has an **Ena
 | Scratch Heal → Enabled | true | Top up lightly damaged limbs |
 | Heal Amount | 2.5 | HP per scratch limb |
 | Max Missing HP | 8 | Scratch threshold |
+
+### 6. Revive Safety (Fika)
+
+| Key | Default | Description |
+|-----|---------|-------------|
+| Enabled | true | After a Fika revive, re-check (≈1.5 / 3.5 / 5.5 s) and repair invulnerability, movement/look locks and empty hands |
+| Repair Hotkey | Ctrl+End | Manual full repair, including a hands reset to the last weapon |
+
+While Fika keeps you downed, MedSuite stops any running heal and no longer re-equips a weapon on
+damage, so it cannot fight Fika's switch to empty hands.
 
 Settings are also in `BepInEx/config/gadjed.medsuite.cfg`.
 

@@ -12,7 +12,7 @@ public class PackItemsPlugin : BaseUnityPlugin
 {
     public const string PluginGuid = "gadjed.packitems";
     public const string PluginName = "Pack Items";
-    public const string PluginVersion = "1.0.0";
+    public const string PluginVersion = "1.1.0";
 
     internal static ManualLogSource Log { get; private set; } = null!;
 
@@ -45,7 +45,7 @@ public class PackItemsPlugin : BaseUnityPlugin
 
         EnablePatch(new PackItemsContextMenuPatch());
 
-        Log.LogInfo($"{PluginName} v{PluginVersion} loaded (SPT 4.0.13).");
+        Log.LogInfo($"{PluginName} v{PluginVersion} loaded (SPT 4.1.6).");
     }
 
     private static void EnablePatch(ModulePatch patch)

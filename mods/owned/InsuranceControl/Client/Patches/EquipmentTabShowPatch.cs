@@ -2,6 +2,7 @@ using System.Reflection;
 using EFT;
 using EFT.InventoryLogic;
 using EFT.UI;
+using EFT.UI.Insurance;
 using EFT.UI.DragAndDrop;
 using HarmonyLib;
 using SPT.Reflection.Patching;
@@ -16,11 +17,11 @@ internal class EquipmentTabShowPatch : ModulePatch
             typeof(EquipmentTab),
             nameof(EquipmentTab.Show),
             [
-                typeof(ItemContextAbstractClass),
+                typeof(ItemContext),
                 typeof(InventoryEquipment),
                 typeof(InventoryController),
                 typeof(SkillManager),
-                typeof(InsuranceCompanyClass),
+                typeof(InsuranceCompany),
                 typeof(bool),
             ]
         )!;
@@ -30,7 +31,7 @@ internal class EquipmentTabShowPatch : ModulePatch
     public static void Postfix(
         EquipmentTab __instance,
         InventoryController inventoryController,
-        InsuranceCompanyClass insurance,
+        InsuranceCompany insurance,
         bool inRaid,
         SlotView ____armorSlot,
         SlotView ____headwearSlot)
@@ -61,11 +62,11 @@ internal class ContainersPanelShowPatch : ModulePatch
             typeof(ContainersPanel),
             nameof(ContainersPanel.Show),
             [
-                typeof(ItemContextAbstractClass),
+                typeof(ItemContext),
                 typeof(InventoryEquipment),
                 typeof(InventoryController),
                 typeof(SkillManager),
-                typeof(InsuranceCompanyClass),
+                typeof(InsuranceCompany),
                 typeof(bool),
             ]
         )!;

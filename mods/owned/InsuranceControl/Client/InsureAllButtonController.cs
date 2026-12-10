@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Comfort.Common;
 using EFT.InventoryLogic;
 using EFT.UI;
+using EFT.UI.Insurance;
 using EFT.UI.DragAndDrop;
 using HarmonyLib;
 using UnityEngine;
@@ -19,7 +20,7 @@ internal static class InsureAllButtonController
 
     private static DefaultUIButton? _button;
     private static InventoryController? _inventoryController;
-    private static InsuranceCompanyClass? _insurance;
+    private static InsuranceCompany? _insurance;
     private static EquipmentTab? _equipmentTab;
     private static SlotView? _armorSlot;
     private static SlotView? _headwearSlot;
@@ -29,7 +30,7 @@ internal static class InsureAllButtonController
         SlotView? armorSlot,
         SlotView? headwearSlot,
         InventoryController inventoryController,
-        InsuranceCompanyClass insurance)
+        InsuranceCompany insurance)
     {
         _equipmentTab = equipmentTab;
         _armorSlot = armorSlot;
@@ -261,7 +262,7 @@ internal static class InsureAllButtonController
         }
 
         var dict = Traverse.Create(containers)
-            .Field("dictionary_0")
+            .Field("_slotViews")
             .GetValue<Dictionary<EquipmentSlot, SlotView>>();
 
         if (dict != null && dict.TryGetValue(slot, out var view) && view != null)

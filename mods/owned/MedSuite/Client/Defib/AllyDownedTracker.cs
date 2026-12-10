@@ -76,7 +76,7 @@ internal static class AllyDownedTracker
         if (local.IsYourPlayer)
         {
             var name = player.Profile?.Nickname ?? "Ally";
-            NotificationManagerClass.DisplayMessageNotification(
+            NotificationManager.DisplayMessageNotification(
                 $"{name} is down — use defibrillator from a quick slot to revive.",
                 ENotificationDurationType.Default,
                 ENotificationIconType.Default,

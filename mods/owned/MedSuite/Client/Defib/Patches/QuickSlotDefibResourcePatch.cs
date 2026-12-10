@@ -15,7 +15,7 @@ internal sealed class QuickSlotDefibResourcePatch : ModulePatch
     protected override MethodBase GetTargetMethod()
     {
         return typeof(QuickSlotItemView).GetMethod(
-            "smethod_3",
+            "TryGetResourceText",
             BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public
         )!;
     }

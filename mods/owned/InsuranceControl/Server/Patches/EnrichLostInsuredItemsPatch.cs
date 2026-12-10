@@ -3,14 +3,15 @@ using System.Reflection;
 using HarmonyLib;
 using SPTarkov.Reflection.Patching;
 using SPTarkov.Server.Core.Extensions;
-using SPTarkov.Server.Core.Helpers;
+using SPTarkov.Server.Core.Helpers.Items;
 using SPTarkov.Server.Core.Models.Common;
 using SPTarkov.Server.Core.Models.Eft.Common;
 using SPTarkov.Server.Core.Models.Eft.Common.Tables;
 using SPTarkov.Server.Core.Models.Eft.Match;
 using SPTarkov.Server.Core.Models.Enums;
-using SPTarkov.Server.Core.Models.Logging;
-using SPTarkov.Server.Core.Services;
+using Color = Spectre.Console.Color;
+using SPTarkov.Common.Models.Logging;
+using SPTarkov.Server.Core.Services.InRaid;
 
 namespace InsuranceControl.Patches;
 
@@ -36,6 +37,10 @@ public class EnrichLostInsuredItemsPatch : AbstractPatch
     public static void Prefix(MongoId sessionId, PmcData preRaidPmcProfile, EndLocalRaidRequestData request)
     {
         var config = InsuranceControlMod.Config;
+        InsuranceControlMod.Logger?.Info(
+            $"[InsuranceControl] Lost insured items hook: {request.LostInsuredItems?.Count() ?? 0} item(s) reported by client."
+        );
+
         if (!config.ReturnMagazinesWithAmmo && !config.ReturnContainersWithContents)
         {
             RaidInventorySnapshot.Clear(sessionId);
@@ -129,7 +134,7 @@ public class EnrichLostInsuredItemsPatch : AbstractPatch
         InsuranceControlMod.Logger?.LogWithColor(
             $"[InsuranceControl] Enriched insurance package: +{ammoAdded} ammo, +{contentsAdded} container items "
                 + $"(snapshot={(snapshot is null ? "no" : "yes")}).",
-            LogTextColor.Cyan
+            Color.Aqua
         );
 
         request.LostInsuredItems = lostList.Concat(extras);

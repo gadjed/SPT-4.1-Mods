@@ -19,11 +19,16 @@ internal sealed class PlayerUpdateTickPatch : ModulePatch
     [PatchPostfix]
     private static void Postfix(Player __instance)
     {
-        if (!MedSuitePlugin.Defib.Enabled.Value || !__instance.IsYourPlayer)
+        if (!__instance.IsYourPlayer)
         {
             return;
         }
 
-        AllyDownedTracker.Tick(UnityEngine.Time.deltaTime);
+        FikaReviveGuard.Tick(__instance);
+
+        if (MedSuitePlugin.Defib.Enabled.Value)
+        {
+            AllyDownedTracker.Tick(UnityEngine.Time.deltaTime);
+        }
     }
 }
