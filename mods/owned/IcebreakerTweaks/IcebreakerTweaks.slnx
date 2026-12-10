@@ -1,0 +1,5 @@
+<Solution>
+  <Folder Name="/Client/">
+    <Project Path="Client/IcebreakerTweaks.csproj" />
+  </Folder>
+</Solution>
