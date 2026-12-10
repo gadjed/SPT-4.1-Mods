@@ -20,7 +20,7 @@ mods_files/forks/  # останні архіви форків для 4.0.13
 | `FastTaxi` | Shorter paid car/taxi extract wait | server | [gadjed/FastTaxi-SPT-mod](https://github.com/gadjed/FastTaxi-SPT-mod) |
 | `InsuranceControl` | Insurance return time / chance, full magazine & container returns + "Insure All" stash button | server + client | [gadjed/Insurance-refund-SPT-mod](https://github.com/gadjed/Insurance-refund-SPT-mod) |
 | `MedSuite` | Auto med hotkeys, continuous healing, cancel-on-damage, defib revive for AI allies, Fika revive safety, surgery/splint rebalance | server + client | [gadjed/MedSuite-SPT-mod](https://github.com/gadjed/MedSuite-SPT-mod) |
-| `ModInventory` | Host mod inventory API for client delta-sync | server | [gadjed/ModInventory-SPT-mod](https://github.com/gadjed/ModInventory-SPT-mod) |
+| `ModInventory` | Co-op mod sync: host API + one-file friend updater `SPT-CoopUpdater.cmd` (progress bars, launcher setup) | server + friend script | [gadjed/ModInventory-SPT-mod](https://github.com/gadjed/ModInventory-SPT-mod) |
 | `PackItems` | Stash context menu: pack matching loose items into a case | client | [gadjed/Pack-items-SPT-mod](https://github.com/gadjed/Pack-items-SPT-mod) |
 | `QuickSearch` | Faster container / corpse search | client | [gadjed/Quick-search-SPT-mod](https://github.com/gadjed/Quick-search-SPT-mod) |
 

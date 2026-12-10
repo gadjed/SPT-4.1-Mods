@@ -9,7 +9,7 @@ public sealed record ModMetadata : IModMetadata, IModBlazorMetadata
     public string Name { get; init; } = "ModInventory";
     public string Author { get; init; } = "gadjed";
     public List<string>? Contributors { get; init; } = null;
-    public SemanticVersioning.Version Version { get; init; } = new("0.2.0");
+    public SemanticVersioning.Version Version { get; init; } = new("0.3.0");
     public SemanticVersioning.Range SptVersion { get; init; } = new("~4.1.0");
     public List<string>? Incompatibilities { get; init; } = null;
     public Dictionary<string, SemanticVersioning.Range>? ModDependencies { get; init; } = null;

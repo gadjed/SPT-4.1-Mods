@@ -6,6 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <OutputType>Library</OutputType>
+    <Version>0.3.0</Version>
     <NoDefaultLaunchSettingsFile>true</NoDefaultLaunchSettingsFile>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
   </PropertyGroup>
@@ -19,14 +20,18 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Updater\SPT-CoopUpdater.template.cmd" LogicalName="ModInventory.SPT-CoopUpdater.template.cmd" />
+  </ItemGroup>
+
+  <ItemGroup>
     <None Update="config.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
   </ItemGroup>
 
   <Target Name="PostBuild" AfterTargets="PostBuildEvent">
-    <MakeDir Directories="$(ProjectDir)Build/SPT_Runtime/user/mods/ModInventory" />
-    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ProjectDir)Build/SPT_Runtime/user/mods/ModInventory" />
-    <Copy SourceFiles="$(ProjectDir)config.json" DestinationFolder="$(ProjectDir)Build/SPT_Runtime/user/mods/ModInventory" />
+    <MakeDir Directories="$(ProjectDir)../Build/SPT_Runtime/user/mods/ModInventory" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ProjectDir)../Build/SPT_Runtime/user/mods/ModInventory" />
+    <Copy SourceFiles="$(ProjectDir)config.json" DestinationFolder="$(ProjectDir)../Build/SPT_Runtime/user/mods/ModInventory" />
   </Target>
 </Project>

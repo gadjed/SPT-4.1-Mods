@@ -1,0 +1,19 @@
+{
+  "scanRoots": [
+    "BepInEx/plugins",
+    "BepInEx/patchers"
+  ],
+  "excludeModFolders": [],
+  "excludePatterns": [
+    "**/*.log",
+    "**/*.pdb",
+    "**/desktop.ini",
+    "**/Thumbs.db",
+    "**/.DS_Store",
+    "SAIN/EditorDefaults.json"
+  ],
+  "requireToken": true,
+  "accessToken": "",
+  "publicAddress": "",
+  "serverName": "Co-op server"
+}
