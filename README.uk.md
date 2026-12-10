@@ -17,6 +17,7 @@ mods_files/forks/  # останні архіви форків для 4.0.13
 
 | Folder | What it does | Side | Standalone repo |
 |--------|--------------|------|-----------------|
+| `AutoKit` | "Автосбор" stash button: best armor, 4 loaded magazines, ammo pen ≥ 10, grenades, meds, backpack; buys what is missing (traders + flea) and repairs worn gear | server + client | [gadjed/Auto-kit-SPT-mod](https://github.com/gadjed/Auto-kit-SPT-mod) |
 | `FastTaxi` | Shorter paid car/taxi extract wait | server | [gadjed/FastTaxi-SPT-mod](https://github.com/gadjed/FastTaxi-SPT-mod) |
 | `InsuranceControl` | Insurance return time / chance, full magazine & container returns + "Insure All" stash button | server + client | [gadjed/Insurance-refund-SPT-mod](https://github.com/gadjed/Insurance-refund-SPT-mod) |
 | `MedSuite` | Auto med hotkeys, continuous healing, cancel-on-damage, defib revive for AI allies, Fika revive safety, surgery/splint rebalance | server + client | [gadjed/MedSuite-SPT-mod](https://github.com/gadjed/MedSuite-SPT-mod) |

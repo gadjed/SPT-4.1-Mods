@@ -1,0 +1,12 @@
+{
+  "Magazines": 4,
+  "MinPenetration": 10,
+  "AmmoPackSize": 60,
+  "Grenades": 2,
+  "MaxMagazineCells": 2,
+  "UseFlea": true,
+  "RepairThreshold": 0.95,
+  "ExcludedTraders": [],
+  "Locale": "ru",
+  "Debug": false
+}
