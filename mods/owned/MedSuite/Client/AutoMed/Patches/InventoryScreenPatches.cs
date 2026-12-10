@@ -58,9 +58,13 @@ internal class MoveOperationRaiseEventsPatch : ModulePatch
         return AccessTools.Method(typeof(MoveResult), nameof(MoveResult.RaiseEvents))!;
     }
 
+    // Positional args: the game renamed the first parameter (owner -> itemController in 4.1),
+    // and a name mismatch makes Harmony reject the whole patch.
     [PatchPostfix]
-    public static void Postfix(MoveResult __instance, IItemOwner owner, CommandStatus status)
+    public static void Postfix(MoveResult __instance, IItemOwner __0, CommandStatus __1)
     {
+        var owner = __0;
+        var status = __1;
         if (status != CommandStatus.Succeed || owner is not InventoryController controller)
         {
             return;
