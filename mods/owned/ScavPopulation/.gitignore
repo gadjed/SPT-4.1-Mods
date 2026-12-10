@@ -1,0 +1,11 @@
+bin/
+obj/
+Build/
+*.user
+*.suo
+.vs/
+.idea/
+
+*.zip
+.DS_Store
+Client/References/*.dll
