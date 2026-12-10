@@ -12,6 +12,18 @@ public sealed class ModConfig
         "BepInEx/patchers",
     ];
 
+    /// <summary>
+    /// Single game-root relative files outside the scan roots that mods need on the client,
+    /// e.g. DynamicMaps puts Unity.VectorGraphics.dll into EscapeFromTarkov_Data/Managed.
+    /// They are synced (added / updated) but never removed on the client.
+    /// </summary>
+    [JsonPropertyName("extraFiles")]
+    public List<string> ExtraFiles { get; set; } =
+    [
+        "EscapeFromTarkov_Data/Managed/Unity.VectorGraphics.dll",
+        "EscapeFromTarkov_Data/Managed/Unity.InternalAPIEngineBridge.003.dll",
+    ];
+
     /// <summary>Top-level mod folders / DLL names (under a scan root) to hide completely.</summary>
     [JsonPropertyName("excludeModFolders")]
     public List<string> ExcludeModFolders { get; set; } = [];

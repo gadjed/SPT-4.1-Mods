@@ -83,7 +83,7 @@ namespace ModSync
         {
             long existing = File.Exists(dest) ? new FileInfo(dest).Length : 0;
             if (existing > expectedSize) { File.Delete(dest); existing = 0; }
-            if (existing == expectedSize && expectedSize > 0) { return; }
+            if (existing == expectedSize && expectedSize > 0) { if (cb != null) { cb(existing); } return; }
 
             var req = Create(url, token, 120000);
             if (existing > 0) { req.AddRange(existing); }
@@ -112,6 +112,35 @@ namespace ModSync
             }
         }
 
+        // SPT answers its own routes with a zlib-compressed body.
+        public static string GetSptJson(string url, int timeoutMs)
+        {
+            var req = Create(url, "", timeoutMs);
+            try
+            {
+                using (var resp = (HttpWebResponse)req.GetResponse())
+                using (var src = resp.GetResponseStream())
+                using (var ms = new MemoryStream())
+                {
+                    src.CopyTo(ms);
+                    var raw = ms.ToArray();
+                    if (raw.Length > 2 && raw[0] == 0x78)
+                    {
+                        using (var z = new System.IO.Compression.DeflateStream(new MemoryStream(raw, 2, raw.Length - 2), System.IO.Compression.CompressionMode.Decompress))
+                        using (var reader = new StreamReader(z, System.Text.Encoding.UTF8))
+                        {
+                            return reader.ReadToEnd();
+                        }
+                    }
+                    return System.Text.Encoding.UTF8.GetString(raw);
+                }
+            }
+            catch (WebException ex)
+            {
+                throw Describe(ex);
+            }
+        }
+
         private static Exception Describe(WebException ex)
         {
             var resp = ex.Response as HttpWebResponse;
@@ -122,6 +151,38 @@ namespace ModSync
                 return new Exception("HTTP " + (int)resp.StatusCode + " " + resp.StatusDescription + (body.Length > 0 ? ": " + body : ""), ex);
             }
             return new Exception(ex.Status + ": " + ex.Message, ex);
+        }
+    }
+
+    public static class Crc32
+    {
+        private static readonly uint[] Table = MakeTable();
+
+        private static uint[] MakeTable()
+        {
+            var t = new uint[256];
+            for (uint i = 0; i < 256; i++)
+            {
+                uint c = i;
+                for (int k = 0; k < 8; k++) { c = (c & 1) != 0 ? 0xEDB88320u ^ (c >> 1) : c >> 1; }
+                t[i] = c;
+            }
+            return t;
+        }
+
+        public static uint File(string path)
+        {
+            uint crc = 0xFFFFFFFFu;
+            using (var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite, 1 << 20))
+            {
+                var buf = new byte[1 << 20];
+                int n;
+                while ((n = fs.Read(buf, 0, buf.Length)) > 0)
+                {
+                    for (int i = 0; i < n; i++) { crc = Table[(crc ^ buf[i]) & 0xFF] ^ (crc >> 8); }
+                }
+            }
+            return crc ^ 0xFFFFFFFFu;
         }
     }
 
@@ -287,11 +348,16 @@ $script:ExcludeRegexes = @()
 foreach ($p in @($Manifest.excludePatterns)) { if ($p) { $script:ExcludeRegexes += Convert-GlobToRegex $p } }
 
 $Expected = @{}          # rel -> manifest file
+$FileMod = @{}           # rel -> mod id
 $HostMods = @{}          # "root|modId" -> mod
 foreach ($mod in @($Manifest.mods)) {
     $HostMods["$($mod.root)|$($mod.id)"] = $mod
-    foreach ($f in @($mod.files)) { $Expected[$f.path] = $f }
+    foreach ($f in @($mod.files)) { $Expected[$f.path] = $f; $FileMod[$f.path] = $mod.id }
 }
+
+# single files outside the scan roots (e.g. EscapeFromTarkov_Data/Managed/Unity.VectorGraphics.dll)
+$ExtraFiles = @()
+foreach ($mod in @($Manifest.mods)) { if (-not $mod.root) { foreach ($f in @($mod.files)) { $ExtraFiles += $f.path } } }
 
 $Local = @{}             # rel -> FileInfo
 $LocalMods = @{}         # "root|modId" -> list of rel
@@ -308,6 +374,11 @@ foreach ($rootRel in @($Manifest.scanRoots)) {
         if (-not $LocalMods.ContainsKey($key)) { $LocalMods[$key] = New-Object System.Collections.ArrayList }
         [void]$LocalMods[$key].Add($rel)
     }
+}
+
+foreach ($rel in $ExtraFiles) {
+    $abs = Join-Path $Root ($rel.Replace('/', '\'))
+    if (Test-Path -LiteralPath $abs -PathType Leaf) { $Local[$rel] = Get-Item -LiteralPath $abs -Force }
 }
 
 # hash cache: rel <TAB> size <TAB> ticks <TAB> sha
@@ -383,10 +454,7 @@ $downloadBytes = [long]0
 foreach ($f in $ToDownload) { $downloadBytes += [long]$f.size }
 
 $changedMods = @{}
-foreach ($f in $ToDownload) {
-    $under = $f.path.Substring($f.path.IndexOf('/', $f.path.IndexOf('/') + 1) + 1)
-    $changedMods[(Get-ModId $under)] = $true
-}
+foreach ($f in $ToDownload) { $changedMods[$FileMod[$f.path]] = $true }
 
 Say ("Перевірено: {0} файлів, хешовано {1} за {2:N1} с." -f $Expected.Count, (Format-Size $hashTotal), $hashWatch.Elapsed.TotalSeconds)
 if ($ToDownload.Count -eq 0 -and $ToDelete.Count -eq 0 -and $ExtraMods.Count -eq 0) {
@@ -413,74 +481,93 @@ function Backup-File([string]$rel) {
     Move-Item -LiteralPath $src -Destination $dst -Force
 }
 
-if ($ToDownload.Count -gt 0) {
-    Step 'Завантаження'
+# Generic downloader with overall + per-file progress. Job: Name, Url, Target, Size, Sha256 | Crc, Mod
+$script:DlCallback = [ModSync.ProgressCallback] {
+    param($delta)
+    $script:dlDone += $delta
+    $script:fileDone += $delta
+    if ($script:lastUi.ElapsedMilliseconds -ge 250) {
+        $script:lastUi.Restart()
+        $pct = 0
+        if ($script:dlTotal -gt 0) { $pct = [Math]::Min(100, [int](100.0 * $script:dlDone / $script:dlTotal)) }
+        $speed = $script:dlDone / [Math]::Max(0.001, $script:dlWatch.Elapsed.TotalSeconds)
+        Write-Progress -Id 0 -Activity $script:dlActivity -PercentComplete $pct `
+            -Status ("{0} / {1}  ({2} з {3} файлів)  {4}/с  залишилось {5}" -f (Format-Size $script:dlDone), (Format-Size $script:dlTotal), $script:curIdx, $script:dlCount, (Format-Size $speed), (Format-Eta (($script:dlTotal - $script:dlDone) / [Math]::Max(1, $speed))))
+        $fpct = 0
+        if ($script:fileSize -gt 0) { $fpct = [Math]::Min(100, [int](100.0 * $script:fileDone / $script:fileSize)) }
+        Write-Progress -Id 1 -ParentId 0 -Activity $script:curName -PercentComplete $fpct `
+            -Status ("{0} / {1}" -f (Format-Size $script:fileDone), (Format-Size $script:fileSize))
+    }
+}
+
+function Invoke-Downloads($Jobs, [string]$Activity) {
+    $script:dlActivity = $Activity
+    $script:dlTotal = [long]0
+    foreach ($j in $Jobs) { $script:dlTotal += [long]$j.Size }
+    $script:dlCount = @($Jobs).Count
     $script:dlDone = [long]0
-    $dlWatch = [Diagnostics.Stopwatch]::StartNew()
+    $script:dlWatch = [Diagnostics.Stopwatch]::StartNew()
     $script:lastUi.Restart()
     $idx = 0
-    foreach ($f in ($ToDownload | Sort-Object { [long]$_.size })) {
+    foreach ($j in (@($Jobs) | Sort-Object { [long]$_.Size })) {
         $idx++
-        $rel = $f.path
-        $target = Join-Path $Root ($rel.Replace('/', '\'))
-        $part = $target + '.modsync.part'
-        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $target) | Out-Null
-        $url = "$BaseUrl/file?path=" + [Uri]::EscapeDataString($rel)
-        $script:curName = $rel
+        $part = $j.Target + '.modsync.part'
+        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $j.Target) | Out-Null
+        $script:curName = $j.Name
         $script:curIdx = $idx
-        $script:fileDone = [long]0
-        $script:fileSize = [long]$f.size
-
+        $script:fileSize = [long]$j.Size
         $ok = $false
         for ($attempt = 1; $attempt -le 3 -and -not $ok; $attempt++) {
             $script:fileDone = [long]0
             $doneBefore = $script:dlDone
-            $cb = [ModSync.ProgressCallback] {
-                param($delta)
-                $script:dlDone += $delta
-                $script:fileDone += $delta
-                if ($script:lastUi.ElapsedMilliseconds -ge 250) {
-                    $script:lastUi.Restart()
-                    $pct = 0
-                    if ($downloadBytes -gt 0) { $pct = [Math]::Min(100, [int](100.0 * $script:dlDone / $downloadBytes)) }
-                    $speed = $script:dlDone / [Math]::Max(0.001, $dlWatch.Elapsed.TotalSeconds)
-                    Write-Progress -Id 0 -Activity 'Завантаження модів' -PercentComplete $pct `
-                        -Status ("{0} / {1}  ({2} з {3} файлів)  {4}/с  залишилось {5}" -f (Format-Size $script:dlDone), (Format-Size $downloadBytes), $script:curIdx, $ToDownload.Count, (Format-Size $speed), (Format-Eta (($downloadBytes - $script:dlDone) / [Math]::Max(1, $speed))))
-                    $fpct = 0
-                    if ($script:fileSize -gt 0) { $fpct = [Math]::Min(100, [int](100.0 * $script:fileDone / $script:fileSize)) }
-                    Write-Progress -Id 1 -ParentId 0 -Activity $script:curName -PercentComplete $fpct `
-                        -Status ("{0} / {1}" -f (Format-Size $script:fileDone), (Format-Size $script:fileSize))
-                }
-            }
             try {
-                [ModSync.Net]::Download($url, $Token, $part, [long]$f.size, $cb)
-                $sha = [ModSync.Hash]::File($part, $null)
-                if ($sha -ne $f.sha256) {
+                [ModSync.Net]::Download($j.Url, $Token, $part, [long]$j.Size, $script:DlCallback)
+                $sha = $null
+                if ($null -ne $j.Crc) { $good = ([ModSync.Crc32]::File($part) -eq [uint32]$j.Crc) }
+                else { $sha = [ModSync.Hash]::File($part, $null); $good = ($sha -eq $j.Sha256) }
+                if (-not $good) {
                     Remove-Item -LiteralPath $part -Force
-                    $script:dlDone = $doneBefore
-                    throw "контрольна сума не збіглася"
+                    throw 'контрольна сума не збіглася'
                 }
-                Backup-File $rel
-                Move-Item -LiteralPath $part -Destination $target -Force
-                $fi = Get-Item -LiteralPath $target
-                $Cache[$rel] = @($rel, [string]$fi.Length, [string]$fi.LastWriteTimeUtc.Ticks, $sha)
+                if ($j.Mod) { Backup-File $j.Name }
+                Move-Item -LiteralPath $part -Destination $j.Target -Force
+                if ($j.Mod) {
+                    $fi = Get-Item -LiteralPath $j.Target -Force
+                    $Cache[$j.Name] = @($j.Name, [string]$fi.Length, [string]$fi.LastWriteTimeUtc.Ticks, $sha)
+                }
                 $ok = $true
             }
             catch {
                 $script:dlDone = $doneBefore
                 if ($attempt -ge 3) {
-                    Write-Progress -Id 1 -Activity $rel -Completed
-                    Write-Progress -Id 0 -Activity 'Завантаження модів' -Completed
-                    Fail "Не вдалося завантажити $rel : $($_.Exception.Message)`n         Запустіть скрипт ще раз - уже завантажене продовжиться з місця зупинки."
+                    Write-Progress -Id 1 -Activity $j.Name -Completed
+                    Write-Progress -Id 0 -Activity $Activity -Completed
+                    Fail "Не вдалося завантажити $($j.Name) : $($_.Exception.Message)`n         Запустіть скрипт ще раз - уже завантажене продовжиться з місця зупинки."
                 }
-                Say "  повтор ($attempt) $rel : $($_.Exception.Message)" 'DarkYellow'
+                Say "  повтор ($attempt) $($j.Name) : $($_.Exception.Message)" 'DarkYellow'
                 Start-Sleep -Seconds 2
             }
         }
     }
     Write-Progress -Id 1 -Activity 'файл' -Completed
-    Write-Progress -Id 0 -Activity 'Завантаження модів' -Completed
-    Say ("Завантажено {0} за {1}." -f (Format-Size $downloadBytes), (Format-Eta $dlWatch.Elapsed.TotalSeconds)) 'Green'
+    Write-Progress -Id 0 -Activity $Activity -Completed
+    Say ("Завантажено {0} за {1}." -f (Format-Size $script:dlTotal), (Format-Eta $script:dlWatch.Elapsed.TotalSeconds)) 'Green'
+}
+
+if ($ToDownload.Count -gt 0) {
+    Step 'Завантаження модів'
+    $jobs = foreach ($f in $ToDownload) {
+        [pscustomobject]@{
+            Name   = $f.path
+            Url    = "$BaseUrl/file?path=" + [Uri]::EscapeDataString($f.path)
+            Target = Join-Path $Root ($f.path.Replace('/', '\'))
+            Size   = [long]$f.size
+            Sha256 = $f.sha256
+            Crc    = $null
+            Mod    = $true
+        }
+    }
+    Invoke-Downloads $jobs 'Завантаження модів'
 }
 
 if ($ToDelete.Count -gt 0) {
@@ -505,6 +592,49 @@ if ($ExtraMods.Count -gt 0) {
 # save hash cache
 $lines = foreach ($k in $Cache.Keys) { if ($Expected.ContainsKey($k)) { ($Cache[$k] -join "`t") } }
 [IO.File]::WriteAllLines($CachePath, [string[]]@($lines), (New-Object System.Text.UTF8Encoding($false)))
+
+# ----------------------------------------------------------------------------- 5b. bundles
+# Asset bundles of the host's server mods (new items, maps...). The SPT launcher would fetch them
+# silently before the first start; doing it here gives a progress bar and a CRC check.
+Step 'Перевірка ассетів (бандлів) серверних модів'
+$bundles = $null
+try { $bundles = [ModSync.Net]::GetSptJson("https://$HostAddress/singleplayer/bundles", 120000) | ConvertFrom-Json }
+catch { Say "Не вдалося отримати список бандлів ($($_.Exception.Message)) - лаунчер докачає їх сам." 'Yellow' }
+if ($null -ne $bundles) {
+    $bundleCache = Join-Path $Root 'SPT_Runtime\user\cache\bundles'
+    $bundleJobs = New-Object System.Collections.ArrayList
+    $bundleTotal = [long]0
+    foreach ($b in @($bundles)) {
+        $bundleTotal += [long]$b.Size
+        $crcDir = '{0:X8}' -f [uint32]$b.Crc
+        $target = Join-Path (Join-Path $bundleCache $crcDir) ($b.FileName.Replace('/', '\'))
+        $modCopy = Join-Path $Root ('SPT_Runtime\' + ($b.ModPath + '/bundles/' + $b.FileName).Replace('/', '\'))
+        $have = $false
+        foreach ($p in @($target, $modCopy)) {
+            if ((Test-Path -LiteralPath $p -PathType Leaf) -and (Get-Item -LiteralPath $p -Force).Length -eq [long]$b.Size) { $have = $true; break }
+        }
+        if ($have) { continue }
+        $urlPath = ($b.FileName.Split('/') | ForEach-Object { [Uri]::EscapeDataString($_) }) -join '/'
+        [void]$bundleJobs.Add([pscustomobject]@{
+            Name   = $b.FileName
+            Url    = "https://$HostAddress/files/bundle/$urlPath"
+            Target = $target
+            Size   = [long]$b.Size
+            Sha256 = $null
+            Crc    = [uint32]$b.Crc
+            Mod    = $false
+        })
+    }
+    if ($bundleJobs.Count -eq 0) {
+        Say ("Усі бандли на місці: {0} ({1})." -f @($bundles).Count, (Format-Size $bundleTotal)) 'Green'
+    }
+    else {
+        $need = [long]0
+        foreach ($j in $bundleJobs) { $need += $j.Size }
+        Say ("Завантажити бандлів: {0} з {1} ({2})." -f $bundleJobs.Count, @($bundles).Count, (Format-Size $need)) 'Yellow'
+        Invoke-Downloads $bundleJobs 'Завантаження бандлів'
+    }
+}
 
 # ----------------------------------------------------------------------------- 6. launcher
 Step 'Налаштування лаунчера'

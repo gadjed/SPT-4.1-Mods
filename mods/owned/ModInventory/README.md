@@ -38,6 +38,8 @@ do not leave the default `spt` / `spt` administrator usable from any IP.
    - fetches the host manifest (and updates itself if the host has a newer updater);
    - verifies local files (hash cache in `ModSync/hashcache.tsv`, so re-runs take a second) — progress bar;
    - downloads missing / changed files with resume and SHA-256 check — overall + per-file progress bars, speed, ETA;
+   - downloads the asset bundles of the host's server mods into the launcher's bundle cache (progress bar, CRC check),
+     instead of the launcher fetching them silently on first start;
    - moves extra files inside the host's mods, and mods the host does not have, to `ModSync/backup/<timestamp>/`;
    - adds the host as the first server in `SPT_Runtime/user/launcher/LauncherSettings.json` and enables
      auto-connect to the last profile (after the first manual login the launcher connects by itself);
@@ -50,6 +52,7 @@ Runs on stock Windows 10/11 (Windows PowerShell 5.1), nothing to install.
 ```json
 {
   "scanRoots": ["BepInEx/plugins", "BepInEx/patchers"],
+  "extraFiles": ["EscapeFromTarkov_Data/Managed/Unity.VectorGraphics.dll", "EscapeFromTarkov_Data/Managed/Unity.InternalAPIEngineBridge.003.dll"],
   "excludeModFolders": [],
   "excludePatterns": ["**/*.log", "**/*.pdb", "**/desktop.ini", "**/Thumbs.db", "**/.DS_Store", "SAIN/EditorDefaults.json"],
   "requireToken": true,
@@ -62,6 +65,7 @@ Runs on stock Windows 10/11 (Windows PowerShell 5.1), nothing to install.
 | Key | Description |
 |-----|-------------|
 | `scanRoots` | Game-root relative folders that are listed and downloadable (client side only by default) |
+| `extraFiles` | Single game-root relative files outside the scan roots that client mods need (added / updated, never removed) |
 | `excludeModFolders` | Mod folders / loose DLL names (under a scan root) to hide from friends |
 | `excludePatterns` | Globs (`*`, `**`, `?`) relative to a scan root — files plugins rewrite at runtime; never sent and never touched on the friend's side |
 | `requireToken` | Require the token on every request (keep `true` on a public server) |

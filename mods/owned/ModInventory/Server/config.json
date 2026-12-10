@@ -3,6 +3,10 @@
     "BepInEx/plugins",
     "BepInEx/patchers"
   ],
+  "extraFiles": [
+    "EscapeFromTarkov_Data/Managed/Unity.VectorGraphics.dll",
+    "EscapeFromTarkov_Data/Managed/Unity.InternalAPIEngineBridge.003.dll"
+  ],
   "excludeModFolders": [],
   "excludePatterns": [
     "**/*.log",

@@ -12,7 +12,7 @@ namespace ModInventory;
 public class UpdaterService(InventoryService inventoryService)
 {
     /// <summary>Bump when the template changes: clients compare it and update themselves.</summary>
-    public const string UpdaterVersion = "1.0.0";
+    public const string UpdaterVersion = "1.1.0";
 
     public const string FileName = "SPT-CoopUpdater.cmd";
 

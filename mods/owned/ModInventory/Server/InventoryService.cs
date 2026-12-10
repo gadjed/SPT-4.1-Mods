@@ -31,6 +31,11 @@ public class InventoryService
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
         _excludeRegexes = _config.ExcludePatterns.Select(GlobToRegex).ToList();
+        _config.ExtraFiles = _config.ExtraFiles
+            .Select(NormalizeRel)
+            .Where(r => r.Length > 0 && !r.Split('/').Any(seg => seg is ".." or "."))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
         GameRoot = ResolveGameRoot(modFolder);
     }
 
@@ -120,6 +125,29 @@ public class InventoryService
             }
         }
 
+        // Single extra files (outside scan roots); listed under a pseudo mod with an empty root.
+        foreach (var rel in _config.ExtraFiles)
+        {
+            var file = Path.Combine(GameRoot, rel.Replace('/', Path.DirectorySeparatorChar));
+            if (!File.Exists(file))
+            {
+                continue;
+            }
+
+            var info = new FileInfo(file);
+            var sha = GetOrComputeHash(file, info, stats);
+            seen.Add(file);
+            if (!mods.TryGetValue("|extra-files", out var extra))
+            {
+                extra = new ModEntryDto { Id = "extra-files", Root = "" };
+                mods["|extra-files"] = extra;
+            }
+
+            extra.Files.Add(new ManifestFileDto { Path = rel, Sha256 = sha, Size = info.Length });
+            stats.Files++;
+            stats.Bytes += info.Length;
+        }
+
         // Forget hashes of files that disappeared.
         foreach (var stale in _hashCache.Keys.Where(k => !seen.Contains(k)).ToList())
         {
@@ -160,17 +188,21 @@ public class InventoryService
             return (false, null, "Invalid path.");
         }
 
-        var root = _config.ScanRoots.FirstOrDefault(r =>
-            rel.StartsWith(r + "/", StringComparison.OrdinalIgnoreCase));
-        if (root is null)
+        var isExtra = _config.ExtraFiles.Any(x => string.Equals(x, rel, StringComparison.OrdinalIgnoreCase));
+        if (!isExtra)
         {
-            return (false, null, "Path outside allowlist.");
-        }
+            var root = _config.ScanRoots.FirstOrDefault(r =>
+                rel.StartsWith(r + "/", StringComparison.OrdinalIgnoreCase));
+            if (root is null)
+            {
+                return (false, null, "Path outside allowlist.");
+            }
 
-        var underRoot = rel[(root.Length + 1)..];
-        if (IsExcludedPath(rel, underRoot) || IsExcludedMod(InferModId(underRoot, rel)))
-        {
-            return (false, null, "Path excluded.");
+            var underRoot = rel[(root.Length + 1)..];
+            if (IsExcludedPath(rel, underRoot) || IsExcludedMod(InferModId(underRoot, rel)))
+            {
+                return (false, null, "Path excluded.");
+            }
         }
 
         var absolute = Path.GetFullPath(Path.Combine(GameRoot, rel.Replace('/', Path.DirectorySeparatorChar)));
