@@ -3,11 +3,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Comfort.Common;
-using Diz.LanguageExtensions;
 using EFT;
 using EFT.Communications;
 using EFT.InventoryLogic;
-using EFT.Trading;
 using EFT.UI;
 using Newtonsoft.Json;
 using SPT.Common.Http;
@@ -15,13 +13,15 @@ using SPT.Common.Http;
 namespace AutoKit.Client;
 
 /// <summary>
-/// Runs one "auto kit": asks the server for a plan, buys what is missing, asks again (now
-/// everything must be owned), then dresses, repairs, loads and packs. Stops at the first error.
+/// Hands out the fixed kit: asks the server for its price and contents, asks the player to
+/// confirm, then sends one inventory operation. The server takes the money and creates the kit
+/// in that operation's response, which the game applies to the inventory itself.
 /// </summary>
 internal static class AutoKitService
 {
+    private const string Roubles = "5449016a4bdc2d6f028b456f";
+
     private static bool _busy;
-    private static string _step = "";
 
     public static bool IsBusy => _busy;
 
@@ -40,36 +40,47 @@ internal static class AutoKitService
 
         _busy = true;
         AutoKitButton.SetInteractable(false);
-        _step = "планування";
-        int bought = 0;
         try
         {
-            var plan = await GetPlan("buy");
-            CheckMoney(ic, plan);
-
-            var session = Session();
-            foreach (var purchase in plan.Purchases)
+            Log("Asking the server for the kit.");
+            var info = await GetInfo();
+            if (!info.Ok)
             {
-                _step = $"купівля: {purchase.Name} ×{purchase.Count}";
-                await Buy(session, ic, purchase);
-                bought++;
+                Fail($"сервер не може видати набір: {info.Error}");
+                return;
             }
 
-            _step = "перевірка після покупки";
-            var final = await GetPlan("final", plan.WeaponId);
-            await Assemble(ic, session, final);
+            Verbose($"Kit: {info.Price} RUB — {string.Join(" | ", info.Summary)}");
+            long have = OwnedItems(ic).Where(i => i.StringTemplateId == Roubles).Sum(i => (long)i.StackObjectsCount);
+            if (have < info.Price)
+            {
+                Fail($"не вистачає грошей — треба {info.Price:N0} ₽, є {have:N0} ₽.");
+                return;
+            }
 
-            Notify("Автосбор: готово.", false);
-            Log($"Done. {string.Join(" | ", final.Summary)}");
-        }
-        catch (AutoKitException ex)
-        {
-            Fail(ex.Message, bought);
+            if (AutoKitPlugin.Confirm.Value && !await Confirm(info))
+            {
+                Log("Cancelled by the player.");
+                return;
+            }
+
+            var before = new HashSet<string>(OwnedItems(ic).Select(i => i.Id.ToString()));
+            Log("Sending the AutoKitPreset operation.");
+            var result = await SendOperation();
+            if (!result.Succeed)
+            {
+                Fail($"сервер відмовив: {result.Error}");
+                return;
+            }
+
+            Log("Kit handed out; worn items moved to the stash.");
+            await FillPockets(ic, info, before);
+            Notify($"Автосбор: набір видано, списано {info.Price:N0} ₽. Зняте спорядження — у схроні.", false);
         }
         catch (Exception ex)
         {
-            AutoKitPlugin.Log.LogError($"[AutoKit] Step '{_step}' failed: {ex}");
-            Fail(ex.Message + " (деталі в лозі BepInEx)", bought);
+            AutoKitPlugin.Log.LogError($"[AutoKit] Failed: {ex}");
+            Fail(ex.Message + " (деталі в лозі BepInEx)");
         }
         finally
         {
@@ -78,381 +89,118 @@ internal static class AutoKitService
         }
     }
 
-    private static void Fail(string message, int bought)
-    {
-        var note = bought > 0 ? " Уже куплене лишилося на складі." : "";
-        AutoKitPlugin.Log.LogWarning($"[AutoKit] Stopped at '{_step}': {message}");
-        Notify($"Автосбор зупинено ({_step}): {message}{note}", true);
-    }
-
-    // ---------------------------------------------------------------- plan
-
-    private static async Task<PlanDto> GetPlan(string phase, string? weaponId = null)
+    private static async Task<KitInfo> GetInfo()
     {
         string json;
         try
         {
-            json = await RequestHandler.PostJsonAsync("/autokit/plan", JsonConvert.SerializeObject(new { phase, weaponId }));
+            json = await RequestHandler.GetJsonAsync("/autokit/info");
         }
         catch (Exception ex)
         {
-            throw new AutoKitException($"сервер не відповів ({ex.Message}). Чи встановлена серверна частина мода?");
+            AutoKitPlugin.Log.LogError($"[AutoKit] /autokit/info failed: {ex}");
+            return new KitInfo { Ok = false, Error = "немає відповіді. Чи встановлена серверна частина мода?" };
         }
 
-        PlanDto? plan = null;
+        Verbose($"/autokit/info: {json}");
         try
         {
-            plan = JsonConvert.DeserializeObject<PlanDto>(json);
+            return JsonConvert.DeserializeObject<KitInfo>(json) ?? new KitInfo { Ok = false, Error = "порожня відповідь." };
         }
         catch (Exception ex)
         {
-            AutoKitPlugin.Log.LogError($"[AutoKit] Bad plan JSON: {ex.Message}\n{json}");
-        }
-
-        if (plan == null || (!plan.Ok && plan.Errors.Count == 0))
-        {
-            throw new AutoKitException("сервер повернув некоректну відповідь. Чи встановлена серверна частина мода?");
-        }
-
-        Log($"Plan '{phase}': {string.Join(" | ", plan.Summary)}");
-        if (!plan.Ok)
-        {
-            throw new AutoKitException(string.Join("; ", plan.Errors));
-        }
-
-        return plan;
-    }
-
-    private static void CheckMoney(InventoryController ic, PlanDto plan)
-    {
-        foreach (var cost in plan.Cost)
-        {
-            long have = MoneyStacks(ic, cost.Key).Sum(s => (long)s.StackObjectsCount);
-            if (have < cost.Value)
-            {
-                throw new AutoKitException($"не вистачає грошей: треба {cost.Value:N0}, є {have:N0} ({CurrencyName(cost.Key)}).");
-            }
+            AutoKitPlugin.Log.LogError($"[AutoKit] Bad /autokit/info JSON: {ex.Message}\n{json}");
+            return new KitInfo { Ok = false, Error = "некоректна відповідь. Чи встановлена серверна частина мода?" };
         }
     }
 
-    // ---------------------------------------------------------------- buying
-
-    private static IEftSession Session()
+    private static Task<bool> Confirm(KitInfo info)
     {
-        return Singleton<ClientApplication<IEftSession>>.Instance?.GetClientBackEndSession()
-               ?? throw new AutoKitException("немає з'єднання з сервером.");
+        var text = $"Видати набір за {info.Price:N0} ₽?\n\n" + string.Join("\n", info.Summary.Select(s => "• " + s)) +
+                   "\n\nУсе вдягнене й уміст кишень (крім спецслотів і підсумка) буде знято в схрон.";
+        var ui = ItemUiContext.Instance;
+        if (ui == null)
+        {
+            return Task.FromResult(true);
+        }
+
+        return ui.ShowMessageWindow(out _, text, "Автосбор");
     }
 
-    private static async Task Buy(IEftSession session, InventoryController ic, PurchaseDto purchase)
+    private static Task<IResult> SendOperation()
     {
-        var payment = Pay(ic, purchase.Currency, purchase.Total);
-        IResult result;
-        if (purchase.Source == "trader")
-        {
-            var refs = payment.Select(p => new TradingItemReference { Item = p.Item, Count = p.Count }).ToArray();
-            result = await session.ConfirmPurchase(purchase.TraderId, purchase.OfferId, purchase.Count, 0, refs);
-        }
-        else
-        {
-            var refs = payment.Select(p => new ItemReference
-            {
-                Id = p.Item.Id,
-                TemplateId = p.Item.StringTemplateId,
-                ExistingCount = p.Count,
-                RequiredCount = p.Count,
-            }).ToList();
-            var commodities = new CommoditiesToPurchase
-            {
-                new CommodityToPurchase(new OfferReference(purchase.OfferId, purchase.Count), purchase.Count, refs),
-            };
-
-            var done = new TaskCompletionSource<IResult>();
-            session.RagfairPurchaseOffers(commodities, r => done.TrySetResult(r));
-            result = await done.Task;
-        }
-
-        if (!result.Succeed)
-        {
-            throw new AutoKitException($"сервер відмовив: {result.Error}");
-        }
+        var session = Singleton<ClientApplication<IEftSession>>.Instance?.GetClientBackEndSession()
+                      ?? throw new InvalidOperationException("немає з'єднання з сервером.");
+        var done = new TaskCompletionSource<IResult>();
+        session.SendOperationRightNow(new AutoKitPresetOperation(), r => done.TrySetResult(r));
+        return done.Task;
     }
 
-    private static List<(Item Item, int Count)> Pay(InventoryController ic, string currency, long total)
+    /// <summary>
+    /// The game can only create new items in the stash or the equipment slots, so the kit's pocket
+    /// items arrive in the stash; move them to their pocket cells.
+    /// </summary>
+    private static async Task FillPockets(InventoryController ic, KitInfo info, HashSet<string> before)
     {
-        var picks = new List<(Item, int)>();
-        long left = total;
-        foreach (var stack in MoneyStacks(ic, currency).OrderBy(s => s.StackObjectsCount))
+        if (info.Pockets.Count == 0)
         {
-            if (left <= 0)
+            return;
+        }
+
+        var stash = ic.Inventory.Stash;
+        var pockets = ic.Inventory.Equipment.GetSlot(EquipmentSlot.Pockets).ContainedItem as CompoundItem;
+        if (stash == null || pockets == null)
+        {
+            throw new InvalidOperationException("немає схрону або кишень.");
+        }
+
+        // The operation's changes are applied when its response arrives; give them a moment.
+        var fresh = new List<Item>();
+        for (int attempt = 0; attempt < 20; attempt++)
+        {
+            fresh = stash.GetAllItems().Where(i => i.Parent?.Container?.ParentItem == stash && !before.Contains(i.Id.ToString())).ToList();
+            if (fresh.Count >= info.Pockets.Count)
             {
                 break;
             }
 
-            int take = (int)Math.Min(stack.StackObjectsCount, left);
-            picks.Add((stack, take));
-            left -= take;
+            await Task.Delay(100);
         }
 
-        if (left > 0)
+        foreach (var pocket in info.Pockets)
         {
-            throw new AutoKitException($"не вистачає грошей ({CurrencyName(currency)}).");
-        }
-
-        return picks;
-    }
-
-    private static IEnumerable<Item> MoneyStacks(InventoryController ic, string currency)
-    {
-        return OwnedItems(ic).Where(i => i.StringTemplateId == currency && i.PinLockState != EItemPinLockState.Locked);
-    }
-
-    private static string CurrencyName(string tpl)
-    {
-        return tpl switch
-        {
-            "5696686a4bdc2da3298b456a" => "долари",
-            "569668774bdc2da2298b4568" => "євро",
-            _ => "рублі",
-        };
-    }
-
-    // ---------------------------------------------------------------- assembling
-
-    private static async Task Assemble(InventoryController ic, IEftSession session, PlanDto plan)
-    {
-        var inventory = ic.Inventory;
-        var equipment = inventory.Equipment;
-
-        foreach (var id in plan.Unequip)
-        {
-            var item = Find(ic, id);
-            _step = $"зняти {Name(item)}";
-            await Exec(ic, ItemManipulator.QuickFindAppropriatePlace(
-                item, ic, new CompoundItem[] { inventory.Stash }, ItemManipulator.EMoveItemOrder.PrioritizeTargetsOrder, true));
-        }
-
-        if (!plan.WeaponEquipped && plan.WeaponId != null)
-        {
-            await Equip(ic, plan.WeaponId, EquipmentSlot.FirstPrimaryWeapon);
-        }
-
-        if (plan.ArmorId != null)
-        {
-            await Equip(ic, plan.ArmorId, EquipmentSlot.ArmorVest);
-        }
-
-        if (plan.RigId != null)
-        {
-            await Equip(ic, plan.RigId, EquipmentSlot.TacticalVest);
-        }
-
-        if (plan.BackpackId != null)
-        {
-            await Equip(ic, plan.BackpackId, EquipmentSlot.Backpack);
-        }
-
-        foreach (var repair in plan.Repairs)
-        {
-            _step = $"ремонт: {repair.Name} ({repair.TraderName})";
-            var item = Find(ic, repair.ItemId);
-            var result = await session.RepairItemsByTrader(repair.TraderId, new RepairItem(repair.ItemId, (float)repair.Amount));
-            if (!result.Succeed)
+            var item = fresh.FirstOrDefault(i => i.StringTemplateId == pocket.Tpl);
+            if (item == null)
             {
-                throw new AutoKitException($"сервер відмовив: {result.Error}");
+                Fail($"не знайшов у схроні {pocket.Tpl} для кишені {pocket.Grid}; решта набору видана.");
+                continue;
             }
 
-            item.UpdateAttributes();
-            item.RaiseRefreshEvent(true);
-        }
-
-        var ammoTpl = plan.AmmoTpl ?? throw new AutoKitException("план без набоїв.");
-        var weapon = Find(ic, plan.WeaponId ?? "") as Weapon ?? throw new AutoKitException("зброю не знайдено.");
-        var magazines = plan.MagazineIds
-            .Select(id => Find(ic, id) as Magazine ?? throw new AutoKitException("магазин не знайдено."))
-            .ToList();
-
-        foreach (var magazine in magazines)
-        {
-            await Fill(ic, magazine, ammoTpl);
-        }
-
-        var rig = equipment.GetSlot(EquipmentSlot.TacticalVest).ContainedItem as CompoundItem;
-        var pockets = equipment.GetSlot(EquipmentSlot.Pockets).ContainedItem as CompoundItem;
-        var backpack = equipment.GetSlot(EquipmentSlot.Backpack).ContainedItem as CompoundItem;
-
-        if (weapon.GetCurrentMagazine() == null && magazines.Count > 0)
-        {
-            var first = magazines[0];
-            _step = $"вставити {Name(first)} у зброю";
-            await Exec(ic, ItemManipulator.Move(first, weapon.GetMagazineSlot().CreateItemAddress(), ic, true));
-        }
-
-        foreach (var magazine in magazines.Where(m => !IsInside(m, weapon)))
-        {
-            await Place(ic, magazine, rig, pockets);
-        }
-
-        foreach (var id in plan.GrenadeIds.Concat(plan.MedIds))
-        {
-            await Place(ic, Find(ic, id), rig, pockets, backpack);
-        }
-
-        await PackAmmo(ic, ammoTpl, plan.AmmoPack, backpack);
-    }
-
-    private static async Task Equip(InventoryController ic, string itemId, EquipmentSlot slotType)
-    {
-        var item = Find(ic, itemId);
-        var slot = ic.Inventory.Equipment.GetSlot(slotType);
-        if (slot.ContainedItem == item)
-        {
-            return;
-        }
-
-        _step = $"вдягнути {Name(item)}";
-        if (slot.ContainedItem != null)
-        {
-            throw new AutoKitException($"слот зайнятий: {Name(slot.ContainedItem)}.");
-        }
-
-        await Exec(ic, ItemManipulator.Move(item, slot.CreateItemAddress(), ic, true));
-    }
-
-    private static async Task Fill(InventoryController ic, Magazine magazine, string ammoTpl)
-    {
-        _step = $"зарядити {Name(magazine)}";
-        if (magazine.Cartridges.Items.Any(a => a.StringTemplateId != ammoTpl))
-        {
-            var unload = await ic.UnloadMagazine(magazine, true);
-            if (!unload.Succeed)
+            fresh.Remove(item);
+            var grid = pockets.Grids.FirstOrDefault(g => g.ID == pocket.Grid);
+            if (grid == null)
             {
-                throw new AutoKitException($"не вдалося розрядити: {unload.Error}");
-            }
-        }
-
-        while (magazine.Count < magazine.MaxCount)
-        {
-            var ammo = LooseAmmo(ic, ammoTpl, null).OrderBy(a => a.StackObjectsCount).FirstOrDefault()
-                       ?? throw new AutoKitException("не вистачає набоїв.");
-            int before = magazine.Count;
-            var result = await ic.LoadMagazine(ammo, magazine, magazine.MaxCount - magazine.Count);
-            if (!result.Succeed)
-            {
-                throw new AutoKitException($"не вдалося зарядити: {result.Error}");
+                Fail($"у кишенях немає комірки {pocket.Grid}; {Name(item)} лишився в схроні.");
+                continue;
             }
 
-            if (magazine.Count == before)
+            var address = grid.CreateItemAddress(new LocationInGrid(pocket.X, pocket.Y, pocket.Vertical ? ItemRotation.Vertical : ItemRotation.Horizontal));
+            var op = ItemManipulator.Move(item, address, ic, true);
+            if (op.Failed)
             {
-                throw new AutoKitException("набої не заряджаються в цей магазин.");
-            }
-        }
-    }
-
-    private static async Task Place(InventoryController ic, Item item, params CompoundItem?[] targets)
-    {
-        var usable = targets.Where(t => t != null).Cast<CompoundItem>().ToArray();
-        if (usable.Any(t => IsInside(item, t)))
-        {
-            return;
-        }
-
-        _step = $"покласти {Name(item)}";
-        var op = ItemManipulator.QuickFindAppropriatePlace(item, ic, usable, ItemManipulator.EMoveItemOrder.PrioritizeTargetsOrder, true);
-        if (op.Failed)
-        {
-            throw new AutoKitException("немає місця в розгрузці, кишенях чи рюкзаку.");
-        }
-
-        await Exec(ic, op);
-    }
-
-    private static async Task PackAmmo(InventoryController ic, string ammoTpl, int amount, CompoundItem? backpack)
-    {
-        if (amount <= 0)
-        {
-            return;
-        }
-
-        if (backpack == null)
-        {
-            throw new AutoKitException("немає рюкзака для пачки набоїв.");
-        }
-
-        _step = "покласти пачку набоїв у рюкзак";
-        int left = amount - backpack.GetAllItems().Where(i => i.StringTemplateId == ammoTpl && i is Ammo && !(i.Parent?.Container?.ParentItem is Magazine))
-            .Sum(i => i.StackObjectsCount);
-        while (left > 0)
-        {
-            var stack = LooseAmmo(ic, ammoTpl, backpack).OrderByDescending(a => a.StackObjectsCount).FirstOrDefault()
-                        ?? throw new AutoKitException("не вистачає набоїв для пачки.");
-            int moved = Math.Min(left, stack.StackObjectsCount);
-            if (stack.StackObjectsCount > left)
-            {
-                var address = backpack.Grids.FindLocationForItem(stack)
-                              ?? throw new AutoKitException("немає місця в рюкзаку.");
-                await Exec(ic, ItemManipulator.SplitExact(stack, left, address, ic, ic, true));
-            }
-            else
-            {
-                var op = ItemManipulator.QuickFindAppropriatePlace(stack, ic, new[] { backpack }, ItemManipulator.EMoveItemOrder.PrioritizeTargetsOrder, true);
-                if (op.Failed)
-                {
-                    throw new AutoKitException("немає місця в рюкзаку.");
-                }
-
-                await Exec(ic, op);
+                Fail($"не вдалося покласти {Name(item)} у кишеню {pocket.Grid}: {op.Error}; він лишився в схроні.");
+                continue;
             }
 
-            left -= moved;
+            var moved = await ic.TryRunNetworkTransaction(op);
+            if (!moved.Succeed)
+            {
+                Fail($"не вдалося покласти {Name(item)} у кишеню {pocket.Grid}: {moved.Error}; він лишився в схроні.");
+                continue;
+            }
+
+            Verbose($"{Name(item)} -> {pocket.Grid} ({pocket.X},{pocket.Y}).");
         }
-    }
-
-    // ---------------------------------------------------------------- helpers
-
-    private static async Task Exec(InventoryController ic, OperationResult op)
-    {
-        if (op.Failed)
-        {
-            throw new AutoKitException(op.Error?.ToString() ?? "операція неможлива.");
-        }
-
-        var result = await ic.TryRunNetworkTransaction(op);
-        if (!result.Succeed)
-        {
-            throw new AutoKitException($"сервер відмовив: {result.Error}");
-        }
-    }
-
-    private static Item Find(InventoryController ic, string id)
-    {
-        return ic.TryFindItem(id, out var item) && item != null
-            ? item
-            : throw new AutoKitException($"предмет {id} не знайдено.");
-    }
-
-    private static IEnumerable<Item> OwnedItems(InventoryController ic)
-    {
-        var inventory = ic.Inventory;
-        var all = inventory.Stash != null ? inventory.Stash.GetAllItems() : Enumerable.Empty<Item>();
-        return all.Concat(inventory.Equipment.GetAllItems())
-            .Where(i => i != inventory.Stash && i != inventory.Equipment);
-    }
-
-    /// <summary>Loose stacks of one ammo template: not in magazines, chambers or weapons.</summary>
-    private static IEnumerable<Ammo> LooseAmmo(InventoryController ic, string ammoTpl, CompoundItem? exclude)
-    {
-        return OwnedItems(ic)
-            .OfType<Ammo>()
-            .Where(a => a.StringTemplateId == ammoTpl
-                        && a.CurrentAddress is GridItemAddress
-                        && a.PinLockState != EItemPinLockState.Locked
-                        && !a.GetAllParentItems().Any(p => p is Weapon)
-                        && (exclude == null || !IsInside(a, exclude)));
-    }
-
-    private static bool IsInside(Item item, Item container)
-    {
-        return item.GetAllParentItems().Any(p => p == container);
     }
 
     private static string Name(Item item)
@@ -467,9 +215,30 @@ internal static class AutoKitService
         }
     }
 
+    private static IEnumerable<Item> OwnedItems(InventoryController ic)
+    {
+        var inventory = ic.Inventory;
+        var all = inventory.Stash != null ? inventory.Stash.GetAllItems() : Enumerable.Empty<Item>();
+        return all.Concat(inventory.Equipment.GetAllItems());
+    }
+
+    private static void Fail(string message)
+    {
+        AutoKitPlugin.Log.LogWarning($"[AutoKit] Stopped: {message}");
+        Notify($"Автосбор: {message}", true);
+    }
+
     private static void Log(string message)
     {
-        if (AutoKitPlugin.Debug.Value)
+        if (AutoKitPlugin.Logging.Value != AutoKitLogLevel.Off)
+        {
+            AutoKitPlugin.Log.LogInfo($"[AutoKit] {message}");
+        }
+    }
+
+    private static void Verbose(string message)
+    {
+        if (AutoKitPlugin.Logging.Value == AutoKitLogLevel.Verbose)
         {
             AutoKitPlugin.Log.LogInfo($"[AutoKit] {message}");
         }
@@ -486,4 +255,37 @@ internal static class AutoKitService
             NotificationManager.DisplayMessageNotification(message);
         }
     }
+}
+
+/// <summary>Serialized into the inventory operation queue; the server routes it by Action.</summary>
+internal sealed class AutoKitPresetOperation
+{
+    [JsonProperty("Action")]
+    public string Action => "AutoKitPreset";
+}
+
+internal sealed class KitInfo
+{
+    public bool Ok { get; set; }
+
+    public int Price { get; set; }
+
+    public string? Error { get; set; }
+
+    public List<string> Summary { get; set; } = new();
+
+    public List<PocketItem> Pockets { get; set; } = new();
+}
+
+internal sealed class PocketItem
+{
+    public string Tpl { get; set; } = "";
+
+    public string Grid { get; set; } = "";
+
+    public int X { get; set; }
+
+    public int Y { get; set; }
+
+    public bool Vertical { get; set; }
 }

@@ -1,32 +1,52 @@
 namespace AutoKit;
 
+/// <summary>
+/// The fixed kit "Автосбор" hands out: a snapshot of a worn loadout. Every entry is one item;
+/// Parent is "equipment" (an equipment slot), "pockets" (a pocket grid) or the Id of another
+/// entry. The ids here are local labels: every kit gets fresh item ids.
+/// </summary>
 public sealed class ModConfig
 {
-    /// <summary>Spare magazines for the weapon (the one already in the weapon counts).</summary>
-    public int Magazines { get; set; } = 4;
+    /// <summary>Price in roubles, taken like a trader purchase.</summary>
+    public int Price { get; set; } = 200000;
 
-    /// <summary>Ammo below this penetration is never used.</summary>
-    public int MinPenetration { get; set; } = 10;
+    public List<KitEntry> Kit { get; set; } = new();
 
-    /// <summary>Loose rounds put in the backpack on top of the loaded magazines.</summary>
-    public int AmmoPackSize { get; set; } = 60;
+    /// <summary>Server log: "Off", "Kit" (one line per kit handed out or refused) or "Verbose" (every item).</summary>
+    public string Logging { get; set; } = "Kit";
 
-    public int Grenades { get; set; } = 2;
+    internal bool LogKit => !string.Equals(Logging, "Off", StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>Bought magazines larger than this many cells are used only when nothing smaller exists.</summary>
-    public int MaxMagazineCells { get; set; } = 2;
+    internal bool LogVerbose => string.Equals(Logging, "Verbose", StringComparison.OrdinalIgnoreCase);
+}
 
-    /// <summary>Buy on the flea market too (traders are always used).</summary>
-    public bool UseFlea { get; set; } = true;
+public sealed class KitEntry
+{
+    public string Id { get; set; } = "";
 
-    /// <summary>Repair worn gear whose durability is below this share of its current maximum.</summary>
-    public double RepairThreshold { get; set; } = 0.95;
+    /// <summary>Template id from SPT_Data/database/templates/items.json.</summary>
+    public string Tpl { get; set; } = "";
 
-    /// <summary>Trader ids never used for buying or repair.</summary>
-    public List<string> ExcludedTraders { get; set; } = new();
+    /// <summary>"equipment", "pockets" or the Id of another entry.</summary>
+    public string Parent { get; set; } = "";
 
-    /// <summary>Locale used for item names in messages.</summary>
-    public string Locale { get; set; } = "ru";
+    /// <summary>Equipment slot, mod slot, grid name, or "cartridges" for rounds in a magazine.</summary>
+    public string Slot { get; set; } = "";
 
-    public bool Debug { get; set; } = false;
+    /// <summary>Position in a grid (rig, backpack, pockets).</summary>
+    public int? X { get; set; }
+
+    public int? Y { get; set; }
+
+    /// <summary>"Horizontal" or "Vertical".</summary>
+    public string? R { get; set; }
+
+    /// <summary>Stack size: rounds in a magazine or a loose stack.</summary>
+    public int? Count { get; set; }
+
+    /// <summary>Weapon fire mode, e.g. "single" or "fullauto".</summary>
+    public string? FireMode { get; set; }
+
+    /// <summary>Togglable state, e.g. night vision flipped down (true) or up (false).</summary>
+    public bool? On { get; set; }
 }

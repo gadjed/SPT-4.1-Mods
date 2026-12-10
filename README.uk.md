@@ -17,7 +17,7 @@ mods_files/forks/  # останні архіви форків для 4.0.13
 
 | Folder | What it does | Side | Standalone repo |
 |--------|--------------|------|-----------------|
-| `AutoKit` | "Автосбор" stash button: best armor, 4 loaded magazines, ammo pen ≥ 10, grenades, meds, backpack; buys what is missing (traders + flea) and repairs worn gear | server + client | [gadjed/Auto-kit-SPT-mod](https://github.com/gadjed/Auto-kit-SPT-mod) |
+| `AutoKit` | Кнопка «Автосбор» у схроні: вдягає фіксований набір на рейд за 200 000 ₽ (MDR, Жук 6a, MPPV, Bastion + GPNVG-18, …); усе вдягнене спершу йде в схрон | server + client | [gadjed/Auto-kit-SPT-mod](https://github.com/gadjed/Auto-kit-SPT-mod) |
 | `FastTaxi` | Shorter paid car/taxi extract wait | server | [gadjed/FastTaxi-SPT-mod](https://github.com/gadjed/FastTaxi-SPT-mod) |
 | `IcebreakerTweaks` | Free crossing to Icebreaker (no 500,000-rouble / Sudak-Tudak fare) | client | — (monorepo only) |
 | `InsuranceControl` | Insurance return time / chance, full magazine & container returns + "Insure All" stash button | server + client | [gadjed/Insurance-refund-SPT-mod](https://github.com/gadjed/Insurance-refund-SPT-mod) |

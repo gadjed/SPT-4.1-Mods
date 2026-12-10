@@ -10,6 +10,7 @@ Copy these DLLs from an **SPT 4.1.6** install into this folder before building.
 | `Sirenix.Serialization.dll` | `EscapeFromTarkov_Data/Managed/` |
 | `ItemComponent.Types.dll` | `EscapeFromTarkov_Data/Managed/` |
 | `UnityEngine.UI.dll` | `EscapeFromTarkov_Data/Managed/` |
+| `Unity.TextMeshPro.dll` | `EscapeFromTarkov_Data/Managed/` |
 | `spt-reflection.dll` | `BepInEx/plugins/spt/` |
 | `spt-common.dll` | `BepInEx/plugins/spt/` |
 
