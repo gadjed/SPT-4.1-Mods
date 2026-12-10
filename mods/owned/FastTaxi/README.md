@@ -1,10 +1,10 @@
 # Fast Taxi
 
-**SPT 4.0.13 Compatible**
+**SPT 4.1.x only** (built against 4.1.6)
 
 Server mod that reduces paid car / taxi extract wait time from **60 seconds** to **8 seconds**.
 
-Developed and tested against **SPT 4.0.13**.
+Developed and tested against **SPT 4.1.6**. Older SPT versions (4.0.x) are not supported.
 
 [Latest release](https://github.com/gadjed/FastTaxi-SPT-mod/releases/latest) · [License: MIT](LICENSE)
 
@@ -68,7 +68,7 @@ Requires **.NET 9** SDK.
 dotnet build FastTaxi.csproj -c Release
 ```
 
-Output is copied to `Build/SPT/user/mods/FastTaxi/`.
+Output is copied to `Build/SPT_Runtime/user/mods/FastTaxi/`.
 
 ## License
 

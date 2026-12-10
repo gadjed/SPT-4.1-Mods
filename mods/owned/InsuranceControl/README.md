@@ -1,10 +1,10 @@
 # Insurance Control
 
-**SPT 4.0.13 Compatible**
+**SPT 4.1.x only** (built against 4.1.6)
 
 Combined **server + client** mod: insurance return / content rules on the server, plus an **Insure All** stash button on the client (merged from Insure All Prapor).
 
-Developed and tested against **SPT 4.0.13**.
+Developed and tested against **SPT 4.1.6**. Older SPT versions (4.0.x) are not supported.
 
 [Latest release](https://github.com/gadjed/Insurance-refund-SPT-mod/releases/latest) · [License: MIT](LICENSE)
 
@@ -33,8 +33,8 @@ Developed and tested against **SPT 4.0.13**.
 3. Restart the SPT server and the game client
 
 ```text
-SPT/user/mods/InsuranceControl/InsuranceControl.dll
-SPT/user/mods/InsuranceControl/config.json
+SPT_Runtime/user/mods/InsuranceControl/InsuranceControl.dll
+SPT_Runtime/user/mods/InsuranceControl/config.json
 BepInEx/plugins/InsuranceControl.Client.dll
 ```
 
@@ -62,7 +62,7 @@ Layout changes apply while the stash is open (no restart needed).
 
 ## Server config
 
-Edit `SPT/user/mods/InsuranceControl/config.json` (server settings are not in F12):
+Edit `SPT_Runtime/user/mods/InsuranceControl/config.json` (server settings are not in F12):
 
 ```json
 {
@@ -108,7 +108,7 @@ dotnet build Server/InsuranceControl.csproj -c Release
 dotnet build Client/InsuranceControl.Client.csproj -c Release
 ```
 
-Output under `Build/SPT/user/mods/InsuranceControl/` and `Build/BepInEx/plugins/`.
+Output under `Build/SPT_Runtime/user/mods/InsuranceControl/` and `Build/BepInEx/plugins/`.
 
 ## License
 

@@ -1,10 +1,10 @@
 # Quick Search
 
-**SPT 4.0.13 Compatible**
+**SPT 4.1.x only** (built against 4.1.6)
 
 Client mod that makes searching **any container or corpse three times faster**.
 
-Developed and tested against **SPT 4.0.13**.
+Developed and tested against **SPT 4.1.6**. Older SPT versions (4.0.x) are not supported.
 
 [Latest release](https://github.com/gadjed/Quick-search-SPT-mod/releases/latest) · [License: MIT](LICENSE)
 
@@ -31,7 +31,7 @@ BepInEx/plugins/QuickSearch.dll
 On load the BepInEx log should show:
 
 ```text
-[Info   :Quick Search] Quick Search v1.0.0 loaded (x3 search speed).
+[Info   :Quick Search] Quick Search v1.1.0 loaded (x3 search speed).
 [Info   :Quick Search] [QuickSearch] Patched initial delay via ...
 [Info   :Quick Search] [QuickSearch] Patched item reveal via ...
 ```

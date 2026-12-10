@@ -2,8 +2,7 @@
   "scanRoots": [
     "BepInEx/plugins",
     "BepInEx/patchers",
-    "SPT_Runtime/user/mods",
-    "user/mods"
+    "SPT_Runtime/user/mods"
   ],
   "excludeModFolders": [
     "ModInventory"

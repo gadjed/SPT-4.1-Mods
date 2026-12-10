@@ -1,10 +1,10 @@
 # Pack Items
 
-**SPT 4.0.13 Compatible**
+**SPT 4.1.x only** (built against 4.1.6)
 
 Client mod that adds **Скласти предмети** to the right-click context menu on stash containers (grenade box, junk box, meds case, etc.). Compatible loose items from the stash grid are moved into the selected container until the first item that no longer fits.
 
-Developed and tested against **SPT 4.0.13**.
+Developed and tested against **SPT 4.1.6**. Older SPT versions (4.0.x) are not supported.
 
 ## Features
 
@@ -26,7 +26,7 @@ Developed and tested against **SPT 4.0.13**.
 On load the BepInEx log should show:
 
 ```text
-[Info   :Pack Items] Pack Items v1.0.0 loaded (SPT 4.0.13).
+[Info   :Pack Items] Pack Items v1.1.0 loaded (SPT 4.1.6).
 ```
 
 ## Config

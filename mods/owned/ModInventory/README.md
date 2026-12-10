@@ -1,10 +1,10 @@
 # ModInventory
 
-**SPT 4.0.13 Compatible**
+**SPT 4.1.x only** (built against 4.1.6)
 
 Server mod that exposes the host's installed mod inventory so clients can **delta-sync** only changed files (instead of downloading a full mod pack).
 
-Developed and tested against **SPT 4.0.13**.
+Developed and tested against **SPT 4.1.6**. Older SPT versions (4.0.x) are not supported.
 
 [Latest release](https://github.com/gadjed/ModInventory-SPT-mod/releases/latest) · [License: MIT](LICENSE)
 
@@ -33,8 +33,8 @@ Example `path`: `BepInEx/plugins/SomeMod/SomeMod.dll`
 The zip already contains the correct paths:
 
 ```text
-SPT/user/mods/ModInventory/ModInventory.dll
-SPT/user/mods/ModInventory/config.json
+SPT_Runtime/user/mods/ModInventory/ModInventory.dll
+SPT_Runtime/user/mods/ModInventory/config.json
 ```
 
 On startup the server log should show:
@@ -45,15 +45,14 @@ On startup the server log should show:
 
 ## Config
 
-Edit `SPT/user/mods/ModInventory/config.json`:
+Edit `SPT_Runtime/user/mods/ModInventory/config.json`:
 
 ```json
 {
   "scanRoots": [
     "BepInEx/plugins",
     "BepInEx/patchers",
-    "SPT/user/mods",
-    "user/mods"
+    "SPT_Runtime/user/mods"
   ],
   "excludeModFolders": [
     "ModInventory"
@@ -76,7 +75,7 @@ Requires **.NET 9** SDK.
 dotnet build ModInventory.csproj -c Release
 ```
 
-Output is copied to `Build/SPT/user/mods/ModInventory/`.
+Output is copied to `Build/SPT_Runtime/user/mods/ModInventory/`.
 
 ## License
 

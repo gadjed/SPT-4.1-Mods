@@ -1,14 +1,14 @@
 # Insurance Control
 
-**Сумісність: SPT 4.0.13**
+**Сумісність: лише SPT 4.1.x** (зібрано під 4.1.6)
 
 Об’єднаний **server + client** мод: правила повернення страховки на сервері + кнопка **«Застраховать все»** на клієнті (колишній Insure All Prapor).
 
 ## Встановлення
 
 ```text
-SPT/user/mods/InsuranceControl/InsuranceControl.dll
-SPT/user/mods/InsuranceControl/config.json
+SPT_Runtime/user/mods/InsuranceControl/InsuranceControl.dll
+SPT_Runtime/user/mods/InsuranceControl/config.json
 BepInEx/plugins/InsuranceControl.Client.dll
 ```
 

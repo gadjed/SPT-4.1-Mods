@@ -1,16 +1,17 @@
 ---
-description: Target SPT 4.0.13 as the current development baseline
+description: Target SPT 4.1.x as the only supported platform
 alwaysApply: true
 ---
 
 # SPT Version Target
 
-This workspace targets **SPT 4.0.13**.
+This workspace targets **SPT 4.1.x only** (reference build: **SPT 4.1.6**).
 
 ## Rules
 
-- Develop, build, document, and test mods against **SPT 4.0.13**
-- Prefer SPT 4.0.13 APIs, docs, and patterns; do not migrate to or assume SPT 4.1.x
-- When searching docs or examples, prefer sources for **4.0.13 / 4.0.x**
-- Version strings in README, mod metadata, and release notes should state **SPT 4.0.13** compatibility
-- Do not introduce SPT 4.1.0 / net10 as the target platform; reject accidental 4.1 builds in the 4.0.13 pack
+- Develop, build, document, and test mods against **SPT 4.1.6**; do not keep 4.0.x compatibility code
+- Server: `net10.0`, NuGet `SPTushonka.*` 4.1.6 (namespaces remain `SPTarkov.*`), `IModMetadata`, `IOnLoad.OnLoadAsync`, injected tables/configs instead of `DatabaseService` / `ConfigServer`
+- Server mods install to `SPT_Runtime/user/mods/<Mod>/`; client plugins to `BepInEx/plugins/`
+- Client: compile against the deobfuscated 4.1.6 `Assembly-CSharp.dll` (no hollowed / GClass names)
+- Server Harmony patches: call `patch.Enable()` from the mod assembly itself — `PatchManager` silently skips them in 4.1.6
+- Version strings in README, metadata (`SptVersion "~4.1.0"`) and changelogs state **SPT 4.1.x**

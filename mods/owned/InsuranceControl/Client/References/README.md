@@ -1,16 +1,19 @@
 # References
 
-Copy these DLLs from your **SPT 4.0.13** install (or from another client mod such as SAIN / QuickSearch / QuestingBots) before building if HintPaths break:
+Copy these DLLs from an **SPT 4.1.6** install into this folder before building.
+The 4.1 client `Assembly-CSharp.dll` is deobfuscated, so the game's own file is used directly
+(no hollowed / publicized stand-in is needed).
 
-| File | Source |
+| File | Source (SPT root) |
 |------|--------|
 | `0Harmony.dll` | `BepInEx/core/` |
 | `BepInEx.dll` | `BepInEx/core/` |
-| `hollowed.dll` | publicized `Assembly-CSharp` (e.g. SAIN `References/`) |
+| `Assembly-CSharp.dll` | `EscapeFromTarkov_Data/Managed/` |
 | `Comfort.dll` | `EscapeFromTarkov_Data/Managed/` |
-| `spt-reflection.dll` | `BepInEx/plugins/spt/` |
 | `Sirenix.Serialization.dll` | `EscapeFromTarkov_Data/Managed/` |
-| `UnityEngine.dll` / `UnityEngine.CoreModule.dll` | `EscapeFromTarkov_Data/Managed/` |
+| `spt-reflection.dll` | `BepInEx/plugins/spt/` |
+| `UnityEngine.dll` | `EscapeFromTarkov_Data/Managed/` |
+| `UnityEngine.CoreModule.dll` | `EscapeFromTarkov_Data/Managed/` |
 | `UnityEngine.UI.dll` | `EscapeFromTarkov_Data/Managed/` |
 
-The `.csproj` currently references shared copies under `mods/owned/QuickSearch/References` and `mods/forks/SAIN` / `SPTQuestingBots`.
+This folder is gitignored except for this README.

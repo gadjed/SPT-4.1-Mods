@@ -147,13 +147,12 @@ public class InventoryService
     private static string ResolveGameRoot(string modFolder)
     {
         var full = Path.GetFullPath(modFolder);
-        // .../SPT_Runtime/user/mods/ModInventory (SPT 4.1) or .../SPT/user/mods/ModInventory (4.0)
+        // <game root>/SPT_Runtime/user/mods/ModInventory (SPT 4.1 layout)
         var sptUserMods = Path.GetDirectoryName(full); // mods
         var sptUser = Path.GetDirectoryName(sptUserMods); // user
-        var spt = Path.GetDirectoryName(sptUser); // SPT
+        var spt = Path.GetDirectoryName(sptUser); // SPT_Runtime
         if (!string.IsNullOrEmpty(spt) &&
-            (string.Equals(Path.GetFileName(spt), "SPT_Runtime", StringComparison.OrdinalIgnoreCase)
-             || string.Equals(Path.GetFileName(spt), "SPT", StringComparison.OrdinalIgnoreCase)))
+            string.Equals(Path.GetFileName(spt), "SPT_Runtime", StringComparison.OrdinalIgnoreCase))
         {
             var parent = Path.GetDirectoryName(spt);
             if (!string.IsNullOrEmpty(parent) && LooksLikeGameRoot(parent))

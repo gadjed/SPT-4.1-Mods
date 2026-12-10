@@ -1,4 +1,0 @@
-﻿repo=gadjed/Defib-ally-revive-SPT-mod
-tag=v1.0.1
-sha256=e0f1450ce7e8bdd6e28db03e6fb33898346346fd3b2e9836eed7610559c2506a
-downloaded=2026-08-05T20:55:54Z

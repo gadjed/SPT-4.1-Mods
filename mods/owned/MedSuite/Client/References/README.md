@@ -1,14 +1,18 @@
-# Client references
+# References
 
-Place these SPT 4.0.13 client assemblies in this folder (not committed):
+Copy these DLLs from an **SPT 4.1.6** install into this folder before building.
+The 4.1 client `Assembly-CSharp.dll` is deobfuscated, so the game's own file is used directly
+(no hollowed / publicized stand-in is needed).
 
-- `hollowed.dll` (publicized `Assembly-CSharp`)
-- `Comfort.dll`
-- `spt-reflection.dll`
-- `spt-common.dll`
-- `Sirenix.Serialization.dll`
-- `ItemComponent.Types.dll`
+| File | Source (SPT root) |
+|------|--------|
+| `Assembly-CSharp.dll` | `EscapeFromTarkov_Data/Managed/` |
+| `Comfort.dll` | `EscapeFromTarkov_Data/Managed/` |
+| `spt-reflection.dll` | `BepInEx/plugins/spt/` |
+| `spt-common.dll` | `BepInEx/plugins/spt/` |
+| `Sirenix.Serialization.dll` | `EscapeFromTarkov_Data/Managed/` |
+| `ItemComponent.Types.dll` | `EscapeFromTarkov_Data/Managed/` |
 
 BepInEx / Harmony / UnityEngine come from NuGet (`BepInEx.Core`, `UnityEngine.Modules`).
 
-You can copy game assemblies from an existing SPT client mod References folder (e.g. SAIN).
+This folder is gitignored except for this README.
