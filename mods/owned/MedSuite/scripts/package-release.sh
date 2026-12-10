@@ -3,7 +3,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 MOD_NAME="MedSuite"
-MOD_VERSION="1.0.1"
+MOD_VERSION="1.3.0"
 DIST="$ROOT/Dist"
 STAGE="$DIST/stage"
 ZIP_NAME="${MOD_NAME}-${MOD_VERSION}.zip"
@@ -29,7 +29,7 @@ cp -R "$SERVER_DIR/." "$STAGE/SPT_Runtime/user/mods/MedSuite/"
 
 (
   cd "$STAGE"
-  zip -r "$DIST/$ZIP_NAME" BepInEx SPT >/dev/null
+  zip -r "$DIST/$ZIP_NAME" BepInEx SPT_Runtime >/dev/null
 )
 
 echo "Created $DIST/$ZIP_NAME"

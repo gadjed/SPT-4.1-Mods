@@ -20,7 +20,7 @@ public class MedSuitePlugin : BaseUnityPlugin
 {
     public const string PluginGuid = "gadjed.medsuite";
     public const string PluginName = "Med Suite";
-    public const string PluginVersion = "1.1.0";
+    public const string PluginVersion = "1.3.0";
 
     /// <summary>Portable defibrillator (barter MedicalSupplies).</summary>
     public const string DefibrillatorTemplateId = "5c052e6986f7746b207bc3c9";
@@ -52,6 +52,7 @@ public class MedSuitePlugin : BaseUnityPlugin
     {
         public static ConfigEntry<bool> Enabled { get; internal set; } = null!;
         public static ConfigEntry<KeyboardShortcut> RepairHotkey { get; internal set; } = null!;
+        public static ConfigEntry<bool> FullRestoreOnRevive { get; internal set; } = null!;
     }
 
     public static class Healing
@@ -106,6 +107,12 @@ public class MedSuitePlugin : BaseUnityPlugin
             new KeyboardShortcut(KeyCode.End, KeyCode.LeftControl),
             "Manual repair: restore damage, unlock movement and reset hands to the last weapon (use if stuck after a revive)."
         );
+        ReviveSafety.FullRestoreOnRevive = Config.Bind(
+            "6. Revive Safety",
+            "Full Restore On Revive",
+            true,
+            "After a Fika revive: restore every body part (including blacked ones), remove bleeds, fractures and other negative effects, and fill energy and hydration to maximum."
+        );
     }
 
     private void EnableReviveSafetyPatches()
@@ -148,7 +155,7 @@ public class MedSuitePlugin : BaseUnityPlugin
             "2. Defib Ally Revive",
             "Enabled",
             true,
-            "Downed allies can be revived with a defibrillator bound to a quick slot."
+            "Downed AI allies can be revived with a defibrillator bound to a quick slot (human Fika teammates: Fika's own revive)."
         );
         Defib.ReviveRange = Config.Bind(
             "2. Defib Ally Revive",
@@ -181,7 +188,7 @@ public class MedSuitePlugin : BaseUnityPlugin
             "2. Defib Ally Revive",
             "RequireSameGroup",
             true,
-            "Only GroupId teammates count as allies. Fika coop humans are always allies (no EFT party required)."
+            "Only GroupId teammates count as allies. Human Fika teammates are never handled here: Fika revives them itself."
         );
         Defib.AllowSameSide = Config.Bind(
             "2. Defib Ally Revive",

@@ -35,6 +35,8 @@ internal static class FikaReviveGuard
 
     private static float _nextCheckAt;
     private static int _checksLeft;
+    private static bool _restorePending;
+    private static bool _wasDowned;
 
     public static bool FikaPresent => FikaPlayerType != null;
 
@@ -74,15 +76,28 @@ internal static class FikaReviveGuard
             // Stop MedSuite healing logic from fighting Fika's switch to empty hands.
             HealingSession.End();
             _checksLeft = 0;
+            _restorePending = false;
+            _wasDowned = true;
             Log($"Local player downed — healing session stopped.");
             return;
         }
 
-        if (!MedSuitePlugin.ReviveSafety.Enabled.Value)
+        // Only a real revive (we saw the down first); ToggleDowned(false) can also arrive when the
+        // player was never downed, and that must not trigger a free full heal.
+        if (!_wasDowned)
         {
             return;
         }
 
+        _wasDowned = false;
+        _restorePending = MedSuitePlugin.ReviveSafety.FullRestoreOnRevive.Value;
+        if (!MedSuitePlugin.ReviveSafety.Enabled.Value && !_restorePending)
+        {
+            return;
+        }
+
+        // Fika finishes its own revive (energy/hydration floor of 20, UI close) in the same frame;
+        // the full restore runs on the first check so it is not overwritten.
         _checksLeft = CheckCount;
         _nextCheckAt = Time.time + FirstCheckDelay;
         Log("Local player revived — post-revive checks scheduled.");
@@ -97,6 +112,17 @@ internal static class FikaReviveGuard
 
         _checksLeft--;
         _nextCheckAt = Time.time + CheckInterval;
+
+        if (_restorePending)
+        {
+            _restorePending = false;
+            FullRestore(local);
+        }
+
+        if (!MedSuitePlugin.ReviveSafety.Enabled.Value)
+        {
+            return;
+        }
 
         // Hands are only touched on the last check, so Fika's own weapon re-equip has time to finish.
         Repair(local, manual: false, fixHands: _checksLeft == 0);
@@ -196,6 +222,65 @@ internal static class FikaReviveGuard
             ENotificationIconType.Alert,
             Color.yellow
         );
+    }
+
+    /// <summary>
+    /// Full health, no negative effects, max energy and hydration. Health changes made on the
+    /// local player are synced to other Fika clients by Fika's own health packets.
+    /// </summary>
+    private static void FullRestore(Player? player)
+    {
+        if (player == null || !player.IsYourPlayer || !player.HealthController.IsAlive || IsDowned(player))
+        {
+            return;
+        }
+
+        var hc = player.ActiveHealthController;
+        if (hc == null)
+        {
+            return;
+        }
+
+        try
+        {
+            hc.RestoreFullHealth();
+
+            foreach (EBodyPart part in Enum.GetValues(typeof(EBodyPart)))
+            {
+                try
+                {
+                    hc.RemoveNegativeEffects(part);
+                }
+                catch
+                {
+                    // Some parts (e.g. Common) may not carry effects in every build.
+                }
+            }
+
+            var energy = hc.Energy;
+            if (energy.Current < energy.Maximum)
+            {
+                hc.ChangeEnergy(energy.Maximum - energy.Current);
+            }
+
+            var hydration = hc.Hydration;
+            if (hydration.Current < hydration.Maximum)
+            {
+                hc.ChangeHydration(hydration.Maximum - hydration.Current);
+            }
+
+            MedSuitePlugin.Log.LogInfo("[MedSuite:Revive] Full restore after revive: health, effects, energy, hydration.");
+            NotificationManager.DisplayMessageNotification(
+                "MedSuite: fully restored after revive",
+                ENotificationDurationType.Default,
+                ENotificationIconType.Default,
+                Color.green
+            );
+        }
+        catch (Exception ex)
+        {
+            MedSuitePlugin.Log.LogError($"[MedSuite:Revive] Full restore failed: {ex}");
+        }
     }
 
     private static void Log(string message)

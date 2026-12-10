@@ -60,10 +60,11 @@ internal static class AllyUtil
             return false;
         }
 
-        // Fika coop humans share raid even without an EFT party / matching GroupId.
+        // Human Fika teammates are downed and revived by Fika itself (fika.jsonc reviveConfig);
+        // this module only handles AI allies.
         if (IsFikaHumanTeammate(other))
         {
-            return true;
+            return false;
         }
 
         if (GroupsMatch(local, other))
